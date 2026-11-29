@@ -73,7 +73,7 @@ export interface Reel {
    * `ms` then gone. Each film's chapters are pieces of the canon (`docs/lore/bible.md`); the kicker names where in
    * it the player is ("LT −250 · Halcyon"). Never the present year (the bible keeps it unshown).
    */
-  chapter(numeral: string, title: string, kicker?: string, ms?: number): void;
+  chapter(numeral: string, title: string, kicker?: string, ms?: number, word?: string): void;
   /**
    * A fragment (D-250): one line of the canon the film only hints at, written in over the top of the frame word by
    * word, under a small `label` ("Fragment"), for `ms`. A clue the player pieces together across films; never a
@@ -184,11 +184,11 @@ export function openReel(ctx: GameContext, opts: ReelOptions, done: () => void):
       cap.textContent = text;
       if (text) cap.classList.add('show');
     },
-    chapter(numeral, title, kicker, ms = 3400) {
+    chapter(numeral, title, kicker, ms = 3400, word = 'Chapter') {
       if (!alive) return;
       chap.replaceChildren(
         ...(kicker ? [h('div', { class: 'rch-kick' }, kicker)] : []),
-        h('div', { class: 'rch-num' }, h('span', { class: 'rch-word' }, 'Chapter'), numeral),
+        h('div', { class: 'rch-num' }, h('span', { class: 'rch-word' }, word), numeral),
         h('div', { class: 'rch-rule' }),
         h('div', { class: 'rch-title' }, title),
       );

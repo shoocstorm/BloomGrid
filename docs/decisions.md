@@ -4612,3 +4612,17 @@ built on, with a marble tunnel, an apron and a hillside outside the door; until 
 dome of sky colour (storm murk, then dawn) hides the grown city, because building materials ignore the stage's fog.
 The loading intro is now *Unsealing the Seedvault*. Rejected: showing Meridian sealing the vault (the style guide
 forbids its point of view; the door closes on its own).
+
+## D-254 — "Something Stirs" carries the Quiet Century across its episodes (2026-11-29)
+
+The sea-wonder serial (D-193) was all comedy: its only canon was the end card's Tidekin saying. Each episode now opens
+on a chapter card, `Episode N` with the gag's title (*The Boot, The Gull, The Photograph, The Paper Boat, The Third
+Coffee, The Fish*; kicker *the Steward's Age · off the coast*), and carries two fragments (D-250). The one in the deep
+is chosen by **episode number**, not by wonder (`DEEP_FRAGMENTS`), so whatever order a city finds its wonders in, the
+serial tells the bible's Parts III–IV in sequence: the ones who stayed, the light along the coral, the reef-singers,
+the Three Promises, the Fading, a Choir that thinks in seasons. The one as the wonder rises is **by wonder**
+(`RISE_FRAGMENTS`): what the Tidekin believed it is (the bible's Choir table). Neither says why wonders rise (Grove's
+pages) or whether the Choir wants cities (never answered). The gags, shots and timings are unchanged apart from
+1.5 s for the card. `reel.chapter` takes an optional `word` (default *Chapter*), so a serial's card reads
+*Episode 3*, not *Chapter Episode 3*. Capture note: cards and fragments hide on wall-clock timers, so a frozen
+`scripts/scenes/film.js` frame taken late shows neither; keep them on screen in a scratch eval to review layout.

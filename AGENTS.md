@@ -260,7 +260,7 @@ together. Keep the bible in mind whenever you write or refine a film, and change
 | **The Choir, the promises, the flame** | Hints only, by the "mysteries" table; the open questions (does the Choir want cities, was Meridian a monster or a martyr) are never answered |
 
 **How a film carries its piece** (reel kit, D-250):
-- `reel.chapter(numeral, title, kicker)`: a chapter card at each act, the kicker placing it in the timeline
+- `reel.chapter(numeral, title, kicker, ms, word)`: a chapter card at each act (`word` defaults to *Chapter*; a serial passes *Episode*), the kicker placing it in the timeline
   (`LT −250 · Halcyon`, `LT 0 · The Long Tide`, `LT 98 · First Light`, `The Steward's Age`). Never the present year.
 - `reel.clue(text, ms, label)`: a **fragment**, one line of canon written in word by word at the top of the frame,
   pointing at a neighbouring piece (a seal, a flame, a vault, a promise). One per beat, ≲ 25 words, held ≥ 4 s,

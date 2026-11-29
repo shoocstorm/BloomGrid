@@ -57,7 +57,10 @@ import { INTROS } from '@/modules/moments/loading';
  * 5. **Reaction**, a two-shot with the wonder behind him: the gag's payoff.
  * 6. **Final**, a wide pull-out, then the card (name, tagline, the keeper's line, a Tidekin saying, the episode).
  *
- * Episodes follow the order this city found its wonders (the showcase: `WONDERS` order).
+ * Episodes follow the order this city found its wonders (the showcase: `WONDERS` order). Each opens on a chapter card
+ * (`EPISODE_TITLES`) and carries two fragments (D-254): one in the deep by episode number (`DEEP_FRAGMENTS`, the
+ * bible's Quiet Century told in order across the serial) and one as the wonder rises (`RISE_FRAGMENTS`, what the
+ * Tidekin believed that wonder is).
  */
 
 /** Each wonder's episode in its own key (D-195), semitones from A. */
@@ -204,6 +207,40 @@ export const BITS: Bit[] = [
     tag: (f) => `${f} saw it. Finally`,
   },
 ];
+
+/** Each episode's chapter title (the serial's numbering follows the order the city found its wonders). */
+const EPISODE_TITLES: Record<Bit['id'], string> = {
+  boot: 'The Boot',
+  bino: 'The Gull',
+  camera: 'The Photograph',
+  kid: 'The Paper Boat',
+  coffee: 'The Third Coffee',
+  fish: 'The Fish',
+};
+
+/**
+ * Fragments in the deep (D-250, D-254), by episode: read in order they tell the Quiet Century and the Choir
+ * (`docs/lore/bible.md` Parts III and IV), whichever wonders a city finds first. Hints only: never why wonders rise
+ * (Grove's Chronicle pages) or whether the Choir wants cities (never answered).
+ */
+export const DEEP_FRAGMENTS = [
+  'After the Drowning a few thousand stayed. The mainland called them tidekin, half an insult. They kept the name.',
+  'In the long winters the divers saw a light along the coral, moving in slow waves. It brightened before a storm.',
+  'The reef-singers found that a low note, held under water, made the light gather. And the light sang one back.',
+  'They swore it three promises: keep the reef healthy, take only what it can spare, never build where the water wants to be.',
+  'Then the Tidekin grew few, and the young left for the mainland. The last singers joined the Drift.',
+  'The Choir thinks in seasons and tides. One thought can take a year. Nobody knows yet what it thinks of cities.',
+];
+
+/** Fragments as a wonder rises: what the Tidekin believed it is (the bible's Choir table). */
+export const RISE_FRAGMENTS: Record<string, string> = {
+  tideGates: 'The Tidekin sang the shoals into three rings of living pearl. When a surge comes, they hum one low note, and the sea listens.',
+  lotus: 'The Tidekin called the atoll the Choir’s garden. It feeds, they said, on the pollen of a living city’s roofs.',
+  stacks: 'No one plants the Pillars and no one cuts them. The sea keeps them, the Tidekin said, as it keeps what it can of the old island.',
+  dome: 'The one place people ever built to study the Choir. The scientists there like to say it let them.',
+  turtle: 'Grandmother Tide is older than the reef. The Tidekin called her the sea’s memory. She does not forget a kindness.',
+  geode: 'An ear of the Choir, the Tidekin said: the crystals hum when a whole city is happy at once.',
+};
 
 type Who = 'old' | 'kid' | 'gull' | 'fish';
 type Beat = 'open' | 'tease' | 'hook' | 'b' | 'rise';
@@ -785,6 +822,8 @@ export function playSomethingStirs(ctx: GameContext, wonder: { id: string; name:
     if (!(await stage.ready(reel, INTROS.stirs))) return;
     if (day) reel.hit('gulls', 1.4);
     if (hour.mood === 'night') reel.cue('cs-night');
+    reel.chapter(String(ep + 1), EPISODE_TITLES[bit.id], 'The Steward’s Age · off the coast', 2800, 'Episode');
+    if (!(await reel.wait(1500))) return;
     reel.say(bit.open(fisher, hour.word));
     lines('open');
     if (!(await reel.wait(2900))) return;
@@ -914,6 +953,7 @@ export function playSomethingStirs(ctx: GameContext, wonder: { id: string; name:
     reel.hit('choir', 2.4, 1.6);
     reel.hit('shimmer', 2.5);
     reel.say(bit.under);
+    reel.clue(DEEP_FRAGMENTS[ep % DEEP_FRAGMENTS.length]!, 4600, 'The Tidekin');
     if (!(await reel.wait(2300))) return;
     // …until it touches something vast, and the light runs in and flares.
     stage.shake = 2.5;
@@ -947,6 +987,8 @@ export function playSomethingStirs(ctx: GameContext, wonder: { id: string; name:
     reel.hit('dolphins', 1.6);
     if (day) reel.hit('gulls', 0.7);
     reel.say('');
+    const rose = RISE_FRAGMENTS[wonder.id];
+    if (rose) reel.clue(rose, 3700, wonder.name);
     if (!(await reel.wait(1700))) return;
     // The swell reaches the boat: he grabs the gunwales, his back to the thing rising behind him.
     old.act('grip', { brows: 1, mouth: 0.8, smile: 0 });
