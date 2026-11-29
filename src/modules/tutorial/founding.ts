@@ -1,6 +1,8 @@
 import {
   AdditiveBlending,
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   CatmullRomCurve3,
   ConeGeometry,
   CylinderGeometry,
@@ -10,18 +12,18 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   SphereGeometry,
-  TorusGeometry,
   TubeGeometry,
+  PlaneGeometry,
   Vector3,
-  type BufferGeometry,
 } from 'three/webgpu';
-import { float, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
+import { abs, float, mix, mrt, smoothstep, step, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameContext } from '@/game/context';
 import { DIFFICULTIES } from '@/sim/difficulty';
 import { hash2 } from '@/sim/random';
 import { h } from '@/ui/dom';
 import { U } from '@/render/uniforms';
+import { bloomMRT } from '@/render/bloomMRT';
 import { openReel } from '@/modules/moments/reel';
 import { FilmStage } from '@/modules/moments/FilmStage';
 import { orbit, type Framing, type Shot, type V3 } from '@/modules/moments/shots';
@@ -30,10 +32,11 @@ import { CAST, crowdLook } from '@/modules/moments/actors/cast';
 import { BOAT_FLOAT, rowboat } from '@/modules/moments/actors/boat';
 import { glow, soft } from '@/modules/moments/actors/rig';
 import { Cat3D } from '@/modules/charm/cat3d';
-import { WONDER_SITES } from '@/modules/scenery/sites';
+import { WONDER_SITES, wonderObstacles } from '@/modules/scenery/sites';
 import { LANTERN_Y } from '@/modules/scenery/wonderModels';
 import { drawIsland } from './islandMap';
 import { mapOfCity } from './cityMap';
+import { boatRoute, boatSea, nearestWater, Track, type Obstacle } from './seaPath';
 import './founding.css';
 
 /**
@@ -52,6 +55,11 @@ import './founding.css';
  *    the old grid hums back to life.
  * IV. **The Compact**: the settlers meet round a fire on the beach at sunset and choose a steward; a hologram of the
  *    island's real map, then the city's name drops in, "Founded · Day 1", petals fall, and **Begin** ends it.
+ *
+ * Physically honest (D-252): boats sail water-only courses (`seaPath.ts`) round headlands, ruins, the lighthouse,
+ * wonders and shore buildings, rock no further than keeps their rims above the sea (the hull's water mask hides the
+ * surface inside), row with their oars and leave a wake; the ruins stand only in water, on the sea floor; the grid's
+ * ring drapes over the land; wild trees are cleared from the camp and the seed's spot for the film and come back after.
  *
  * A founding plays it `instant` (D-184): it opens on black over the loading screen and stays black until that screen
  * has gone, so no city frame shows before it; its end hands the camera back before the fly-in (`leaving`) starts.
@@ -144,6 +152,8 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   const name = city.growth.name || 'Your city';
   const stage = FilmStage.get(ctx);
   stage.clear();
+  /** Puts back what the film moved out of the way (wild trees round the camp). */
+  let restore = () => {};
   const reel = openReel(
     ctx,
     {
@@ -154,6 +164,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
       key: 0,
       leaving: () => {
         document.body.classList.remove('film-covers');
+        restore();
         stage.close();
         opts.leaving?.();
       },
@@ -269,10 +280,17 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   // ── Halcyon's columns in the bay (only while the film plays): white marble standing out of the sea. ──
   const cols: BufferGeometry[] = [];
   const m4 = new Matrix4();
-  const colAt: Vector3[] = [];
+  const colAt: (Vector3 | null)[] = [];
+  const obstacles: Obstacle[] = wonderObstacles(S).map(([x, z]) => ({ x, z, r: 2.5 }));
   for (let i = 0; i < 11; i++) {
     const p = at(shore + 16 + hash2(i, 3) * 16, (i - 5) * 2.6 + (hash2(i, 4) - 0.5) * 1.5);
     const bed = g.heightAt(p.x, p.z);
+    // Only where the sea is deep enough to have drowned them: never on a beach or a sandbar.
+    if (bed > sea() - 0.6) {
+      colAt.push(null);
+      continue;
+    }
+    obstacles.push({ x: p.x, z: p.z, r: 0.5 });
     const top = sea() + 0.8 + hash2(i, 5) * 2.4 * (i % 3 === 0 ? 0.4 : 1);
     const hgt = Math.max(0.5, top - bed);
     cols.push(new CylinderGeometry(0.32, 0.36, hgt, 14).applyMatrix4(m4.makeTranslation(p.x, bed + hgt / 2, p.z)));
@@ -284,18 +302,33 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     [3, 4],
     [6, 7],
   ] as const) {
-    const pa = colAt[a]!;
-    const pb = colAt[b]!;
+    const pa = colAt[a];
+    const pb = colAt[b];
+    if (!pa || !pb || pa.distanceTo(pb) > 5) continue;
+    for (let k = 1; k < 4; k++) obstacles.push({ x: pa.x + ((pb.x - pa.x) * k) / 4, z: pa.z + ((pb.z - pa.z) * k) / 4, r: 0.5 });
     const mid = pa.clone().lerp(pb, 0.5);
     const len = pa.distanceTo(pb) + 0.8;
     const y = Math.min(pa.y, pb.y) + 0.3;
     const lintel = new BoxGeometry(len, 0.3, 0.6).rotateY(-Math.atan2(pb.z - pa.z, pb.x - pa.x));
     cols.push(lintel.applyMatrix4(m4.makeTranslation(mid.x, y, mid.z)));
   }
-  const ruins = new Mesh(mergeGeometries(cols), soft(0xe8e0cf, 0.6, 0.2));
-  for (const c of cols) c.dispose();
-  ruins.castShadow = ruins.receiveShadow = true;
-  stage.add(ruins);
+  if (cols.length) {
+    const ruins = new Mesh(mergeGeometries(cols), soft(0xe8e0cf, 0.6, 0.2));
+    for (const c of cols) c.dispose();
+    ruins.castShadow = ruins.receiveShadow = true;
+    stage.add(ruins);
+  }
+  // The water the boats may use: deep enough, clear of the ruins, wonders, shore buildings and bridges.
+  const water = boatSea(g, sea(), obstacles, (x, z) => g.inBounds(Math.floor(x), Math.floor(z)) && (city.buildingAt(Math.floor(x), Math.floor(z)) !== NONE || g.road[g.index(Math.floor(x), Math.floor(z))] !== 0));
+  const wet2 = (p: Vector3, keep = 1): Vector3 => {
+    const [x, z] = nearestWater(water, [p.x, p.z], keep);
+    return new Vector3(x, sea(), z);
+  };
+  /** A water-only course from a to b, its last `len` tiles (a straight line if the water doesn't connect them). */
+  const course = (a: Vector3, b: Vector3, len: number): Track => {
+    const r = boatRoute(water, [a.x, a.z], [b.x, b.z]);
+    return new Track(r ?? [[a.x, a.z], [b.x, b.z]]).tail(len);
+  };
 
   // ── The cast ──
   // Ama Reyes at the bow of her boat, holding her lantern up, a small dark cat on the bow; three boats follow her.
@@ -306,6 +339,26 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     b.lamp.emissiveIntensity = 2.4;
     stage.add(b.root);
   }
+  // Wakes: a V of foam spreading behind each boat while it moves (fading with distance), lying on the water.
+  const wakeGeo = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
+  const wakes = boats.map(() => {
+    const on = uniform(0);
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+    const u = uv().x.sub(0.5).abs().mul(2);
+    const along = uv().y;
+    const arm = float(1).sub(smoothstep(0, 0.09, abs(u.sub(along.mul(0.85)))));
+    const churn = float(1).sub(smoothstep(0, 0.18, u)).mul(float(1).sub(smoothstep(0, 0.35, along)));
+    const op = arm.add(churn.mul(0.6)).min(1).mul(float(1).sub(along)).mul(on).mul(0.55);
+    m.colorNode = vec3(0.9, 0.96, 1).mul(mix(float(1), float(0.4), U.night));
+    m.opacityNode = op;
+    bloomMRT(m, mrt({ emissive: vec4(vec3(0), op) }));
+    const w = new Mesh(wakeGeo, m);
+    w.renderOrder = 2;
+    w.scale.set(3, 1, 7);
+    w.frustumCulled = false;
+    stage.add(w);
+    return { mesh: w, on };
+  });
   const ama = new Person3D(CAST.keeper);
   ama.root.position.set(0, -0.3, 0.55);
   ama.root.rotation.y = -Math.PI / 2;
@@ -373,6 +426,28 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   child.root.visible = false;
   stage.add(child.root);
 
+  // Wild trees off the camp and the seed's spot while the film plays (a trunk through the fire, or the child, is
+  // the kind of thing an eye catches); they grow back as they were when it ends.
+  const flora = ctx.services.tryGet('world')?.flora;
+  if (flora) {
+    const cleared: number[] = [];
+    const clearRound = (c: Vector3, r: number) => {
+      for (let z = Math.floor(c.z - r); z <= Math.ceil(c.z + r); z++)
+        for (let x = Math.floor(c.x - r); x <= Math.ceil(c.x + r); x++) {
+          if (!g.inBounds(x, z) || Math.hypot(x + 0.5 - c.x, z + 0.5 - c.z) > r + 0.7) continue;
+          const idx = g.index(x, z);
+          flora.hideTile(idx);
+          cleared.push(idx);
+        }
+    };
+    clearRound(beach, 2.8);
+    clearRound(plant, 1.6);
+    restore = () => {
+      for (const idx of cleared) flora.showTile(idx, false);
+      restore = () => {};
+    };
+  }
+
   // ── Light: the lighthouse lamp and beam; the seed; its roots of light to the hill; the vault's pillar; the ring. ──
   const lampMat = glow(0xfff0c0, 0);
   const lamp = new Mesh(new SphereGeometry(1.1, 20, 14), lampMat);
@@ -398,7 +473,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
       const wob = Math.sin(f * Math.PI) * (2 + k * 1.6) * (1 - f * 0.3);
       p.x += side.x * wob;
       p.z += side.z * wob;
-      p.y = ground(p.x, p.z) + 0.12;
+      p.y = ground(p.x, p.z) + 0.04;
       return p;
     });
     return new TubeGeometry(new CatmullRomCurve3(pts), 120, 0.025, 5);
@@ -409,10 +484,38 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   const ringOn = uniform(0);
   const ringMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
   ringMat.colorNode = vec3(0.6, 1, 0.55).mul(ringOn.mul(2.5));
-  const ring = new Mesh(new TorusGeometry(1, 0.02, 6, 200), ringMat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.copy(vault).setY(vault.y + 0.6);
+  ringMat.side = DoubleSide;
+  // A ribbon round the vault that lies on the land (and the sea) as it runs out: re-draped each frame from the heights.
+  const RING_N = 360;
+  const ringPos = new Float32Array((RING_N + 1) * 2 * 3);
+  const ringGeo = new BufferGeometry();
+  ringGeo.setAttribute('position', new BufferAttribute(ringPos, 3));
+  const ringIdx: number[] = [];
+  for (let k = 0; k < RING_N; k++) {
+    const a = k * 2;
+    ringIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  ringGeo.setIndex(ringIdx);
+  const ring = new Mesh(ringGeo, ringMat);
+  ring.frustumCulled = false;
   ring.visible = false;
+  const drape = (r: number) => {
+    const w = Math.max(0.3, r * 0.012);
+    for (let k = 0; k <= RING_N; k++) {
+      const a = (k / RING_N) * Math.PI * 2;
+      const [c, sn] = [Math.cos(a), Math.sin(a)];
+      for (let j = 0; j < 2; j++) {
+        const rr = r + (j ? w : -w);
+        const x = vault.x + c * rr;
+        const z = vault.z + sn * rr;
+        const o = (k * 2 + j) * 3;
+        ringPos[o] = x;
+        ringPos[o + 1] = ground(x, z) + 0.3;
+        ringPos[o + 2] = z;
+      }
+    }
+    ringGeo.attributes.position!.needsUpdate = true;
+  };
   const pillarOn = uniform(0);
   const pillarMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false });
   pillarMat.colorNode = vec3(1, 0.85, 0.5).mul(pillarOn.mul(float(1).sub(uv().y).pow(2)).mul(0.5));
@@ -425,9 +528,26 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   stage.add(seed, rootMesh, ring, pillar);
 
   // ── Per frame: the boats sail and rock (hard in the storm); the hour moves; the lamp, the roots, the ring. ──
-  type Sail = { from: Vector3; to: Vector3; t0: number; dur: number };
-  const sails: Sail[] = boats.map((b) => ({ from: b.root.position.clone(), to: b.root.position.clone(), t0: 0, dur: 0 }));
-  const sail = (i: number, from: Vector3, to: Vector3, t0: number, dur: number) => Object.assign(sails[i]!, { from: from.clone(), to: to.clone(), t0, dur });
+  /** Each boat sails a course: `dur` seconds from `t0`, easing in from rest and out to a stop. */
+  type Voyage = { track: Track; t0: number; dur: number; heading: number; phase: number; speed: number };
+  const voyages: Voyage[] = boats.map(() => ({ track: new Track([[0, 0]]), t0: 0, dur: 0, heading: 0, phase: 0, speed: 0 }));
+  const go = (i: number, track: Track, t0: number, dur: number) => {
+    const v = voyages[i]!;
+    v.track = track;
+    v.t0 = t0;
+    v.dur = dur;
+    v.heading = track.at(0.5, { x: 0, z: 0, heading: v.heading }).heading;
+  };
+  /** Holds a boat at rest at `p`, bow toward `heading`. */
+  const moor = (i: number, p: Vector3, heading: number) => {
+    const v = voyages[i]!;
+    v.track = new Track([[p.x, p.z]]);
+    v.dur = 0;
+    v.heading = heading;
+  };
+  const pos = { x: 0, z: 0, heading: 0 };
+  /** Smootherstep progress: a boat gathers way and loses it, never jumps to speed. */
+  const way = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
   let storm = 0;
   let hour = { from: 0.02, to: 0.02, at: 0, dur: 1 };
   let litAt = -1;
@@ -443,15 +563,42 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   };
   stage.onFrame = (t, dt) => {
     boats.forEach((b, i) => {
-      const s = sails[i]!;
-      const k = s.dur > 0 ? Math.min(1, Math.max(0, (t - s.t0) / s.dur)) : 1;
-      const e = 1 - (1 - k) ** 2;
-      b.root.position.lerpVectors(s.from, s.to, e);
-      const rock = 1 + storm * 6;
-      b.root.position.y = sea() + BOAT_FLOAT * 0.55 + Math.sin(t * (1.3 + storm * 1.5) + i) * 0.03 * rock;
-      if (s.dur > 0 && k < 1) b.root.rotation.y = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
-      b.root.rotation.z = Math.sin(t * (0.9 + storm) + i * 2) * 0.04 * rock;
-      b.root.rotation.x = Math.sin(t * 1.7 + i) * 0.12 * storm;
+      const v = voyages[i]!;
+      const k = v.dur > 0 ? Math.min(1, Math.max(0, (t - v.t0) / v.dur)) : 1;
+      const s0 = v.track.length * way(k);
+      v.track.at(s0, pos);
+      b.root.position.set(pos.x, 0, pos.z);
+      // Speed (tiles/s) from the eased progress; the bow turns toward the course gradually, as a boat steers.
+      const k2 = v.dur > 0 ? Math.min(1, Math.max(0, (t + 0.05 - v.t0) / v.dur)) : 1;
+      v.speed = dt > 0 ? (v.track.length * (way(k2) - way(k))) / 0.05 : v.speed;
+      if (v.speed > 0.05) {
+        let d = pos.heading - v.heading;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        v.heading += d * Math.min(1, dt * 2.5);
+      }
+      b.root.rotation.order = 'YXZ';
+      b.root.rotation.y = v.heading;
+      // Afloat: the origin rides BOAT_FLOAT over the sea; heave, roll and pitch stay small enough that the rim never
+      // dips under the surface (the storm's motion comes mostly from roll and pitch, as a small boat's does).
+      const rough = storm;
+      b.root.position.y = sea() + BOAT_FLOAT * 0.55 + Math.sin(t * (1.3 + rough * 1.2) + i) * (0.01 + rough * 0.035);
+      b.root.rotation.z = Math.sin(t * (0.9 + rough * 0.8) + i * 2) * (0.035 + rough * 0.15) - Math.min(0.06, v.speed * 0.01);
+      b.root.rotation.x = Math.sin(t * (1.1 + rough) + i) * (0.015 + rough * 0.07);
+      // Oars: a stroke while under way (blade in on the pull, feathered up on the return); at rest along the gunwales.
+      const moving = v.speed > 0.15 && b !== lead;
+      if (moving) v.phase += dt * 2.6;
+      b.oars.forEach((oar, j) => {
+        const sd = j === 0 ? 1 : -1;
+        oar.rotation.order = 'YXZ';
+        if (moving) {
+          const pull = Math.sin(v.phase);
+          oar.rotation.set(-0.22 - 0.12 * Math.max(0, Math.cos(v.phase)), -sd * (Math.PI / 2 - 0.25) + sd * pull * 0.45, 0);
+        } else oar.rotation.set(0.1, 0, sd * 0.12);
+      });
+      const w = wakes[i]!;
+      w.on.value += (Math.min(1, v.speed / 2.5) - w.on.value) * Math.min(1, dt * 3);
+      w.mesh.position.set(pos.x - Math.sin(v.heading) * 0.6, sea() + 0.02, pos.z - Math.cos(v.heading) * 0.6);
+      w.mesh.rotation.y = v.heading;
     });
     ama.update(dt);
     cat.update(dt);
@@ -486,7 +633,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     if (ringAt >= 0) {
       const b = t - ringAt;
       ring.visible = true;
-      ring.scale.setScalar(2 + b * ringGrow);
+      drape(2 + b * ringGrow);
       ringOn.value = Math.min(1, b * 3) * Math.max(0, 1 - b / 4.5);
     }
     stage.anchor.copy(lead.root.position);
@@ -527,13 +674,11 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   };
 
   // The storm: the lead boat blown in from far out, across the wind; the others wait out of sight.
-  const blownFrom = at(shore + 150, -40);
-  const blownTo = at(shore + 46, 6);
-  for (let i = 1; i < boats.length; i++) {
-    const p = at(shore + 170 + i * 10, 30 + i * 4);
-    sail(i, p, p, 0, 0);
-  }
-  sail(0, blownFrom, blownFrom, 0, 0);
+  // Blown in on a water-only course: its last 42 tiles end seaward of the ruins.
+  const blownTo = wet2(at(shore + 46, 6), 2);
+  const stormTrack = course(at(shore + 150, -40), blownTo, 42);
+  for (let i = 1; i < boats.length; i++) moor(i, wet2(at(shore + 170 + i * 10, 30 + i * 4), 2), yawSea + Math.PI);
+  go(0, stormTrack, 1e9, 16);
   stage.setFog(null);
   const film = async () => {
     reel.cue('cs-night');
@@ -545,11 +690,14 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     stage.openLocation(0.02);
     storm = 1;
     rain.visible = true;
-    sail(0, blownFrom, blownTo, stage.t, 16);
+    go(0, stormTrack, stage.t, 16);
     // Low beside the boat in the storm, the island a dark line ahead.
-    const sx = side.x * 4.6 + dir.x * 2.6;
-    const sz = side.z * 4.6 + dir.z * 2.6;
-    cut({ pos: [sx, 1.7, sz], look: [-dir.x * 1.2, 0.45, -dir.z * 1.2], fov: 40 }, { pos: [sx * 0.85, 1.5, sz * 0.85], look: [-dir.x * 1.6, 0.5, -dir.z * 1.6], fov: 38 }, 6, { rel: true });
+    // Framed in the boat's own axes (bow f, beam r): beside and astern, looking past the bow.
+    const h0 = voyages[0]!.heading;
+    const [fx, fz, rx, rz] = [Math.sin(h0), Math.cos(h0), Math.cos(h0), -Math.sin(h0)];
+    const sx = rx * 4.6 - fx * 2.6;
+    const sz = rz * 4.6 - fz * 2.6;
+    cut({ pos: [sx, 1.7, sz], look: [fx * 1.2, 0.45, fz * 1.2], fov: 40 }, { pos: [sx * 0.85, 1.5, sz * 0.85], look: [fx * 1.6, 0.5, fz * 1.6], fov: 38 }, 6, { rel: true });
     if (opts.instant) {
       // Held only until the first shot is ready: its shaders built and a few frames of it drawn, so the film opens on a
       // moving picture, not a compile stall. The loading screen under it (a founding: D-184) may still be finishing
@@ -595,7 +743,8 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     hourTo(0.26, 3.4);
     reel.hit('swell', 0.4, 3);
     reel.hit('gulls', 2);
-    cut({ pos: over(at(shore + 62, 3), 2.2), look: v(at(shore + 26, 1), 0.8), fov: 40 }, { pos: over(at(shore + 56, 2), 1.8), look: v(at(shore + 24, 0), 0.9), fov: 38 }, 5);
+    // Behind and above the boat as it drifts the last of its course, the ruins and the island ahead.
+    cut({ pos: over(at(shore + 74, -8), 3.4), look: v(at(shore + 30, 2), 0.6), fov: 38 }, { pos: over(at(shore + 68, -7), 3), look: v(at(shore + 27, 1), 0.7), fov: 36 }, 5);
     reel.say('…and at dawn she drifted into a bay where white columns stood in the sea.');
     if (!(await reel.wait(2700))) return;
     reel.clue('The stories were true. Under the bay lay Halcyon, the marble city the sea had taken a hundred years before.', 5400);
@@ -621,16 +770,31 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     if (!(await reel.wait(3400))) return;
 
     // The boats follow it home.
-    const home = [at(shore + 6, 1), at(shore + 7, -3), at(shore + 8, 4), at(shore + 9, -6)];
-    boats.forEach((_, i) => sail(i, at(shore + 70 + i * 9, (i % 2 ? -1 : 1) * i * 3), home[i]!, stage.t - i * 0.2, 12 + i * 0.8));
+    // Moorings in open water off the beach, a few boat-lengths apart; each boat rows in on its own water-only course,
+    // a little after the one ahead, all at the same pace (so they never close on each other).
+    const home: Vector3[] = [];
+    for (const [d, s0] of [
+      [6, 1],
+      [7, -3.5],
+      [8, 4.5],
+      [9, -7],
+    ] as const) {
+      let p = wet2(at(shore + d, s0), 1);
+      for (let tries = 0; tries < 6 && home.some((q) => q.distanceTo(p) < 3); tries++) p = wet2(at(shore + d + 2 + tries * 2, s0 + (s0 < 0 ? -2 : 2)), 1);
+      home.push(p);
+    }
+    const tracks = home.map((p, i) => course(at(shore + 90 + i * 6, (i % 2 ? -1 : 1) * i * 4), p, 36));
+    boats.forEach((_, i) => go(i, tracks[i]!, stage.t + i * 1.1, 12));
     reel.bed('choir', 0.25, 2);
     cut({ pos: over(at(shore + 98, 10), 9), look: v(hamlet, 4), fov: 42 }, { pos: over(at(shore + 80, 8), 7), look: v(hamlet, 4), fov: 40 }, 4);
     reel.say('One boat followed it home. Then another. Then a handful more.');
     if (!(await reel.wait(3000))) return;
     // On the lead boat's bow: Ama's lantern, and a cat nobody remembers bringing.
-    const bowX = -dir.x * 2.1 + side.x * 0.9;
-    const bowZ = -dir.z * 2.1 + side.z * 0.9;
-    cut({ pos: [bowX, 0.6, bowZ], look: [-dir.x * 0.55, 0.25, -dir.z * 0.55], fov: 34 }, { pos: [bowX * 0.85, 0.55, bowZ * 0.85], look: [-dir.x * 0.6, 0.22, -dir.z * 0.6], fov: 32 }, 3.6, { rel: true });
+    const h1 = voyages[0]!.heading;
+    const [bx, bz, sx1, sz1] = [Math.sin(h1), Math.cos(h1), Math.cos(h1), -Math.sin(h1)];
+    const bowX = bx * 2.1 + sx1 * 0.9;
+    const bowZ = bz * 2.1 + sz1 * 0.9;
+    cut({ pos: [bowX, 0.6, bowZ], look: [bx * 0.55, 0.25, bz * 0.55], fov: 34 }, { pos: [bowX * 0.85, 0.55, bowZ * 0.85], look: [bx * 0.6, 0.22, bz * 0.6], fov: 32 }, 3.6, { rel: true });
     cat.pose('look');
     cat.blink();
     reel.cue('cs-blink');
@@ -643,11 +807,8 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     reel.bed('choir', 0, 1.5);
     reel.cue('day');
     // The boats are drawn up on the shore now.
-    boats.forEach((b, i) => {
-      const p = home[i]!;
-      sail(i, p, p, 0, 0);
-      b.root.rotation.y = Math.atan2(-dir.x, -dir.z) + (i - 1.5) * 0.3;
-    });
+    // Moored where they came in, bows to the beach.
+    boats.forEach((_, i) => moor(i, home[i]!, Math.atan2(-dir.x, -dir.z) + (i - 1.5) * 0.25));
     cat.root.visible = false;
     ama.root.visible = false;
     cut(orbit(v(hamlet, 2), 26, yawSea - 0.35, 0.28, 40), orbit(v(hamlet, 2), 21, yawSea - 0.15, 0.24, 38), 4);

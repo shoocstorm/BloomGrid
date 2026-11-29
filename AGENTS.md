@@ -379,6 +379,13 @@ The knowledge base is never finished: treat it as part of every feature. Flora's
   bilinear blend floats or sinks them on twisted tiles. Highway surfaces are `ROAD_LIFT` above it; buildings re-seat on
   `terrain:changed`.
 - In shaders, `pow(x, n)` is undefined for x < 0 (write `x.mul(x)`) and `smoothstep(a, b, x)` for a ≥ b (write `1 − smoothstep(b, a, x)`, and keep data-driven edges apart): a NaN pixel survives zero opacity and the bloom smears it over a region (D-236).
+- Films obey physics (D-252): a boat in a film is the `rowboat` (its hull carries a depth-only water mask at the rim,
+  `renderOrder` 1, so no sea shows inside it; a film's own `addSea` draws at `renderOrder` 2 for that reason) and
+  keeps its rim above the sea (small heave, roll and pitch). A boat that moves sails a water-only course from
+  `boatSea` / `boatRoute` / `Track` (`modules/tutorial/seaPath.ts`, tested in `tests/seaPath.test.ts`) with the
+  film's set pieces, the sea wonders and shore buildings as obstacles, never a straight lerp. Set pieces stand on
+  something (ruins on the sea floor, people on dry ground); a film that stages people among wild trees hides those
+  tiles (`world.flora.hideTile`) and shows them again when it leaves.
 - Shader animation the CPU must match (follow-cams) uses `U.clock`, not TSL `time` (they drift apart). Ambient motion
   (particles, sway) stays subtle: sway amplitudes are world units, so tiny pieces need tiny amplitudes.
 - Explore modes change `camera.near/far` and the sky dome scale; anything depending on them must restore on exit. The near plane is refitted every frame in explore modes from the camera's clearance (`explore.near`, D-239), never past what the camera follows (a new chase or ride camera calls `seen(subject, radius)`, D-241) and in the city view from its height (`CityCamera.fitNear`, D-237); a system that sets `camera.near` itself must run after them or take the camera over (`cinematic`, films).

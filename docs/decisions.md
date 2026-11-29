@@ -4574,3 +4574,24 @@ the instant-open hold over the loading screen (D-184), the hand-back to the fly-
 go dark by day (they are only set pieces); the vault's pillar is thinner and fainter than before, since additive
 light washed out to a white slab over daylight ground.
 
+## D-252 — Films obey physics: dry boats, water-only courses (2026-11-29)
+
+"First Light" (D-251) let water show inside the boats (the storm's heave of ±0.2 sank the floorboards under a flat
+sea) and lerped boats in straight lines, across headlands and through the ruins. Rules now, for every film:
+- **Dry hulls.** `rowboat()` carries a depth-only water mask over its opening at the rim (`colorWrite: false`,
+  `renderOrder` 1): it draws after the boat's insides and before any water (the city's sea is transparent; a stage
+  `addSea` is now `renderOrder` 2), so a surface above the floor never shows inside. Heave, roll and pitch stay small
+  enough that the rim stays above the sea; the storm reads through roll and pitch, as a small boat's does.
+- **Water-only courses.** `modules/tutorial/seaPath.ts`: a 2-tile grid of open water (deeper than the draught, a
+  half-beam clear of obstacles: the film's ruins, the sea wonders, shore buildings and bridges), A* preferring wide
+  water, pulled straight and smoothed only where that stays on water, followed by arc length (`Track`) with a
+  smootherstep so boats gather and lose way; the bow steers toward the course. Followers start one after another
+  at one pace, so they never close up. Tested headless (`tests/seaPath.test.ts`: every sample over water, clear of
+  every obstacle). Rejected: the ferry's `seaMap` (4-tile cells and a 2-cell margin are sized for a 22-tile ship and
+  close the shallows where rowboats land).
+- **Detail.** Oars stroke while under way (blade in on the pull, feathered on the return) and lie along the
+  gunwales at rest; a V of foam (transparent, `bloomMRT` with its own alpha) trails each moving boat; ruins stand
+  only in water deep enough, on the sea floor, and are obstacles; the grid's ring is a ribbon re-draped over the
+  land's heights each frame instead of a flat torus through the hills; wild trees are hidden round the camp and the
+  seed's spot for the film and shown again when it ends.
+

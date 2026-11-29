@@ -331,6 +331,8 @@ export class FilmStage {
     const sea = new Mesh(new PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2), m);
     sea.position.set(c.x, y, c.z);
     sea.receiveShadow = true;
+    // After the boats' water masks (D-252): the sea never shows inside a hull.
+    sea.renderOrder = 2;
     this.set.add(sea);
     return sea;
   }

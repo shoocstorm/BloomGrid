@@ -1,10 +1,18 @@
-import { BoxGeometry, CylinderGeometry, DoubleSide, Group, SphereGeometry, TorusGeometry } from 'three/webgpu';
+import { BoxGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import { BALL, glow, hard, joint, part, soft } from './rig';
 
 /**
  * A small wooden boat for films (D-197): the old fisher's rowboat in "Something Stirs", Ama Reyes's lantern boat in
  * "First Light" (`sail`). A clinker hull, two thwarts, oars, a lantern on a post at the bow.
+ *
+ * The sea never shows inside it (D-252): a depth-only **water mask** over the hull's opening, at the rim, draws after
+ * the boat's insides (opaque, `renderOrder` 1) and before any water (the city's sea is transparent; a film's own sea
+ * draws at `renderOrder` 2), so a sea surface higher than the floorboards is hidden inside the hull however the boat
+ * pitches and rolls, as long as the rim stays above it.
  */
+/** The water mask: writes depth only. */
+const MASK = new MeshBasicNodeMaterial({ colorWrite: false });
+const MASK_GEO = new CircleGeometry(1, 48).rotateX(-Math.PI / 2);
 const BOX = new BoxGeometry(1, 1, 1);
 const CYL = new CylinderGeometry(1, 1, 1, 16);
 const DISC = new CylinderGeometry(1, 1, 1, 48);
@@ -17,7 +25,7 @@ export const DECK = FLOOR + 0.015;
 export const BOAT_FLOAT = 0.34;
 
 /** The rowboat: a clinker hull, two thwarts, oars, a lantern at the bow (≈3.2 long along z, bow at +z). */
-export function rowboat(sail = false): { root: Group; lamp: ReturnType<typeof glow> } {
+export function rowboat(sail = false): { root: Group; lamp: ReturnType<typeof glow>; oars: Group[] } {
   const root = new Group();
   const wood = soft(0x8a5a3a, 0.7, 0.2);
   const dark = hard(0x5e3a22, 0.8);
@@ -39,9 +47,11 @@ export function rowboat(sail = false): { root: Group; lamp: ReturnType<typeof gl
   const rim = part(new TorusGeometry(1, 0.045, 8, 64), dark, root, 0, 0.005, 0, 0.78, 1.62, 1);
   rim.rotation.x = Math.PI / 2;
   for (const z of [-0.75, 0.55]) part(BOX, wood, root, 0, SEAT, z, 1.36 - Math.abs(z) * 0.3, 0.05, 0.26);
-  // Oars resting along the gunwales.
+  // Oars resting along the gunwales (films stroke them: `oars`, a joint each, left then right).
+  const oars: Group[] = [];
   for (const s of [1, -1]) {
     const oar = joint(root, s * 0.62, 0.02, -0.1);
+    oars.push(oar);
     oar.rotation.set(0.1, 0, s * 0.12);
     part(CYL, wood, oar, 0, 0, 0, 0.022, 2.4, 0.022).rotation.x = Math.PI / 2;
     part(BOX, wood, oar, 0, 0, -1.25, 0.012, 0.16, 0.42);
@@ -60,6 +70,13 @@ export function rowboat(sail = false): { root: Group; lamp: ReturnType<typeof gl
     s.rotation.set(0, Math.PI / 2 - 0.3, 0);
     (s.material as ReturnType<typeof soft>).side = DoubleSide;
   }
-  return { root, lamp };
+  // Inside the rim (a hair under it, so the rim's own top still draws over it), across the whole opening.
+  const mask = new Mesh(MASK_GEO, MASK);
+  mask.position.y = 0.0;
+  mask.scale.set(0.77, 1, 1.6);
+  mask.renderOrder = 1;
+  mask.castShadow = false;
+  root.add(mask);
+  return { root, lamp, oars };
 }
 
