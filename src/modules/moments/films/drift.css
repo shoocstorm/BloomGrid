@@ -1,0 +1,92 @@
+/* "The Drift Returns" (D-257): speech bubbles pinned over the captain and the singer, and the shanty's lyric card.
+   Prefix `dr-`; stage classes `.s-*` on `.reel.dr`. */
+
+.dr-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.dr-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.dr-bubble.gone {
+  visibility: hidden;
+}
+.dr-b {
+  position: absolute;
+  left: 0;
+  bottom: 1.4vmin;
+  translate: -28% 0;
+  max-width: min(36vmin, 320px);
+  width: max-content;
+  padding: 0.9vmin 1.4vmin;
+  border-radius: 1.6vmin;
+  background: #fff8ea;
+  color: #2a1d16;
+  font: 700 clamp(12px, 2.1vmin, 17px) / 1.25 var(--ui);
+}
+.dr-b::after {
+  content: '';
+  position: absolute;
+  left: 24%;
+  bottom: -1vmin;
+  border: 0.6vmin solid transparent;
+  border-top: 1vmin solid #fff8ea;
+  border-bottom: 0;
+}
+.dr-bubble.show .dr-b {
+  animation: dr-pop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes dr-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* The shanty, line by line, right of centre (the singer stands left in the frame). */
+.dr-song {
+  position: absolute;
+  right: 6vw;
+  top: 30vh;
+  max-width: min(520px, 46vw);
+  padding: 2vmin 2.6vmin;
+  border-left: 3px solid #f2c23a;
+  background: rgba(30, 18, 10, 0.55);
+  color: #fff1d0;
+  font: italic 600 clamp(14px, 2.4vmin, 20px) / 1.5 var(--ui);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.dr-song p {
+  margin: 0;
+  opacity: 0;
+  transform: translateY(0.6vh);
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+}
+.dr-song p.on {
+  opacity: 1;
+  transform: none;
+}
+.dr.s-song .dr-song {
+  opacity: 1;
+}
+.dr.s-answer .dr-song {
+  opacity: 0;
+}
+@media (orientation: portrait) {
+  .dr-song {
+    left: 6vw;
+    right: 6vw;
+    top: auto;
+    bottom: 18vh;
+    max-width: none;
+  }
+}

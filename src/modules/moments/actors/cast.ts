@@ -17,6 +17,10 @@ export const CAST = {
   pilot: { skin: 0xc68e62, hair: 0x2a1d16, top: 0x7fd1c7, bottom: 0x33383f, vest: 0x8a6a3a, hat: 'helmet', hatColour: 0x5a3a24, prop: 'clipboard', shoes: 0x5a3a24 },
   /** Ama Reyes, who lit the Tidewatch Lighthouse ("First Light"). */
   keeper: { skin: 0x9a6440, hair: 0x15120f, top: 0x2f4f6a, bottom: 0x4a3a2c, vest: 0x6a8a5a, hat: 'hood', hatColour: 0x3a5a4a, long: true, prop: 'lantern', shoes: 0x3a2a20 },
+  /** Captain Marisol Song of the Brightwater Flotilla ("The Drift Returns"): a red coat, a captain's cap. */
+  captain: { skin: 0xc68e62, hair: 0x15120f, top: 0xe85a4f, bottom: 0x2f3a5a, vest: 0xf2c23a, hat: 'cap', hatColour: 0x1d2a44, long: true, shoes: 0x2b2b30 },
+  /** Saffi Reel, the flotilla's singer ("The Drift Returns"): old, grey, a lilac shawl. */
+  singer: { skin: 0xe8b48e, hair: 0xd9d4cc, top: 0x7fd1c7, bottom: 0x5f4a6a, vest: 0xc9a7f2, long: true, shoes: 0x5a3a24 },
   /** A Halcyon citizen ("What the Sea Remembers"): white linen. */
   citizen: { skin: 0xf6d2b4, hair: 0x5a3a24, top: 0xf4f1e8, bottom: 0xe9e2d0, shoes: 0xc9a77a, long: true },
 } satisfies Record<string, Look>;

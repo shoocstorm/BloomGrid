@@ -19,6 +19,8 @@ import { finishFilm, leadIn } from './finish';
 import { FilmStage } from './FilmStage';
 import { addCastExhibits } from './actors/cast';
 import { playMaidenFlight } from './films/flight';
+import { playDriftReturns } from './films/drift';
+import { playTheFlame } from './films/flame';
 import { playSomethingStirs } from './films/stirs';
 import { playWhatTheSeaRemembers } from './films/remembers';
 import { h } from '@/ui/dom';
@@ -119,9 +121,10 @@ const MODE_KEY = 'bloomgrid.moments';
 const MILESTONES = [1000, 2500, 5000, 10000, 25000, 50000, 100000];
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 /** Films' gallery titles and blurbs (D-185). */
-const FILM_TITLES: Partial<Record<string, string>> = { skylanes: 'Maiden Flight' };
+const FILM_TITLES: Partial<Record<string, string>> = { skylanes: 'Maiden Flight', cruise: 'The Drift Returns' };
 const FILM_BLURBS: Partial<Record<string, string>> = {
   skylanes: 'The first pod, a very nervous test pilot, and a gull that did not buy a ticket.',
+  cruise: 'The Brightwater Flotilla sails in behind the Tidesong, and its old singer knows the shoals.',
 };
 
 /** Centre of a building (tile coords) and its footprint. */
@@ -434,6 +437,7 @@ export const momentsModule: GameModule = {
     /** Unlocks with a film of their own (D-185) instead of a ceremony. */
     const projectFilm: Partial<Record<UnlockId, (finish: () => void) => void>> = {
       skylanes: (finish) => playMaidenFlight(ctx, finish),
+      cruise: (finish) => playDriftReturns(ctx, finish),
     };
     ctx.bus.on('project:done', ({ id }) => {
       if (ctx.loading || id === 'flora') return;
@@ -515,6 +519,19 @@ export const momentsModule: GameModule = {
         earned: () => city().growth.wonders.includes(w.id),
         run: wonderFilm(w.id, w.name),
       });
+
+    // The Chronicle's last question (D-258): the finale plays the ending the city chose.
+    ctx.bus.on('chronicle:ending', ({ ending }) => {
+      if (!ctx.loading) stage('ending:flame', (finish) => playTheFlame(ctx, ending, finish));
+    });
+    film({
+      id: 'ending:flame',
+      title: 'The Flame',
+      icon: 'fire',
+      blurb: 'The last page of the Chronicle: what the city chose to do with the flame in the drowned temple.',
+      earned: () => !!city().chronicle.ending,
+      run: (finish) => playTheFlame(ctx, city().chronicle.ending ?? 'relit', finish),
+    });
 
     ctx.bus.on('consequence', ({ rule, kind, text }) => {
       if (kind !== 'start' || ctx.loading || !armed() || settling()) return;

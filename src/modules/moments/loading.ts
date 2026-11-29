@@ -105,6 +105,11 @@ const SEAL = `<circle class="turn" cx="50" cy="50" r="42" fill="none" stroke="cu
 <path d="M17 64 q8.25 -7 16.5 0 t16.5 0 t16.5 0 t16.5 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
 <path d="M14 76 H86" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`;
 
+/** A sail over the swell (the Drift, D-257). */
+const SAIL = `<path class="pulse" d="M50 14 L50 60 L22 60 Z" fill="currentColor" opacity="0.9"/><path d="M54 22 L54 60 L76 60 Z" fill="currentColor" opacity="0.6"/>
+<path d="M18 64 L82 64 L74 72 L26 72 Z" fill="currentColor"/>
+<path d="M8 80 q10.5 -8 21 0 t21 0 t21 0 t21 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.7"/>`;
+
 const PEARL = `<circle class="pulse" cx="50" cy="42" r="12" fill="#f4fbff"/><circle cx="45.5" cy="37.5" r="3.2" fill="#fff"/>
 <path d="M8 62 q10.5 -8 21 0 t21 0 t21 0 t21 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M16 73 q8.5 -6 17 0 t17 0 t17 0 t17 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.6"/>`;
@@ -122,6 +127,8 @@ export const INTROS = {
   flight: { kicker: 'Sky-lane charter', title: 'Clearing the sky lanes', emblem: POD, accent: '#7ff7e6', glow: '#5fb8ff', motes: 'rise' },
   flora: { kicker: 'Under the western hill', title: 'Unsealing the Seedvault', emblem: FLORA, accent: '#5ff2da', glow: '#2fd6b8', motes: 'rise', scan: true },
   remembers: { kicker: 'A chapter found', title: 'Remembering Halcyon', emblem: SEAL, accent: '#ffe6a8', glow: '#ffc870', motes: 'twinkle' },
+  flame: { kicker: 'The last page', title: 'The flame in the temple', emblem: SEAL, accent: '#ffd9a0', glow: '#ffb060', motes: 'rise' },
+  drift: { kicker: 'Off the south-east', title: 'The Drift comes in', emblem: SAIL, accent: '#ffd27a', glow: '#ff9f6a', motes: 'twinkle' },
   stirs: { kicker: 'Off the coast', title: 'Something stirs', emblem: PEARL, accent: '#9ffff0', glow: '#4fc8e8', motes: 'drift' },
   timelapse: { kicker: 'From the Seedvault archive', title: 'Rewinding the island', emblem: DIAL, accent: '#bfe8ff', glow: '#7fc4ff', motes: 'rise' },
   future: { kicker: 'Flora · if nothing changes', title: 'Reading the days ahead', emblem: DIAL, accent: '#ffd9a8', glow: '#ff9f6a', motes: 'drift', scan: true },

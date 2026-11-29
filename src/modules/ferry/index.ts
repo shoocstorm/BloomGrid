@@ -129,6 +129,8 @@ export interface FerryService {
   deckShow(): void;
   /** For scripts: sails the timetable on by `seconds` at once. */
   advance(seconds: number): void;
+  /** A copy of the ship for a film's set (the same geometry and material as the city's; bow along +x). */
+  model(): Mesh;
 }
 
 declare module '@/core/Services' {
@@ -812,6 +814,11 @@ export const ferryModule: GameModule = {
       deckShow,
       advance: (seconds) => {
         for (let k = 0; k < seconds * 10; k++) sail(0.1);
+      },
+      model: () => {
+        const m = new Mesh(geo, mat);
+        m.castShadow = m.receiveShadow = true;
+        return m;
       },
     });
   },

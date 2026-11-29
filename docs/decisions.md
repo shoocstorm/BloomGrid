@@ -4652,3 +4652,28 @@ marshes it paved for room; the sky-lane charter's one rule (*nothing paved for t
 air and the ground stays green); and the Drift's song about the gull. The first two set the steward's charge (the
 glory without the fall) side by side without saying it. New canon: the charter's rule. With this, every film is a
 piece of the bible with chapter cards and fragments (D-250, D-253–D-256).
+
+## D-257 — "The Drift Returns": the cruise line's unlock becomes a film (2026-11-29)
+
+The `cruise` unlock had a ceremony (*the Drift returns*); the bible's Grove era and Part V (the Drift) had no film.
+It is now one (`moments/films/drift.ts`, ~50 s, three chapters: **The Flotilla**, **The Singer**, **The Pier**),
+registered through `projectFilm` like Maiden Flight, so the ceremony no longer plays. New canon, written into the
+bible first: **Saffi Reel**, the Brightwater Flotilla's singer, the first Drift singer to recognise the Tide Gates,
+and the Drift's name for Bloomtopia, *the one that stayed*. The Three Promises appear as the shanty the Drift sings
+(a DOM lyric card); the light under the shoals brightens when she sings, a hint at the reef-singers' answer, never why
+wonders rise. On an island where the Gates still sleep only the light shows. Set notes: the ferry is the city's own
+model, lent through a new `ferry.model()` (same geometry and material; drawn ×1.5 so it sits with the cast); every
+vessel sails one straight lane on open water with a smootherstep, the barges' hulls are closed boxes, and the
+flagship's fairground wheel is built in the film because buildings added to a stage cannot move. Rejected: the
+Bloom Eye building on the flagship's deck (static instancing).
+
+## D-258 — "The Flame": the Chronicle's ending as a film (2026-11-29)
+
+The bible's finale (the choice at Meridian's flame) was a Chronicle page only. `moments/films/flame.ts` (~50 s)
+plays on `chronicle:ending` and is replayable as `ending:flame`: **I. The Flame** (the colonnade at dusk into night,
+the flame close), then the city's choice, **II. The Line** (relit: a line of light over the water into the temple, and
+a slow two-voice exchange, the old mind's capitals and Flora's answers, ending *IS SHE WELL. / …I am well.*) or
+**II. The Lanterns** (at rest: the island rows out and rings the temple, Flora's light says goodbye from over the
+lead boat, the flame goes out, dawn and a brighter reef). The card says the Chronicle never says which was right.
+The temple is built in the film rather than taken from the wonder's model so the flame stands where the shots expect
+it. Boats row on open water to a ring clear of the columns, oars stroking while under way (D-252).

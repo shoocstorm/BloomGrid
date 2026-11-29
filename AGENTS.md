@@ -20,6 +20,7 @@ build and modify it, and keep it running well. Neglect can make the city decline
 | [`docs/plan-v6.md`](docs/plan-v6.md)                                                         | Plan (Phases 30–33, done): The Island Remembers, a time-lapse from a history ledger        |
 | [`docs/plan-v7.md`](docs/plan-v7.md)                                                         | Plan (Phases 34–36, done): Postcards from the future, a forward run Flora films            |
 | [`docs/plan-v8.md`](docs/plan-v8.md)                                                         | Current plan (Phases 37–40, done): The Archipelago, neighbouring islands and trade         |
+| [`docs/cutscenes.md`](docs/cutscenes.md)                                                     | **Cutscene catalogue**: every film's piece of the bible, chapters, fragments, checks, backlog |
 | [`docs/architecture.md`](docs/architecture.md)                                               | Layers, frame order, data flow, extension points                                           |
 | [`docs/decisions.md`](docs/decisions.md)                                                     | Architecture decision log (append-only)                                                    |
 | [`README.md`](README.md)                                                                     | Player-facing quickstart and controls                                                      |
@@ -270,7 +271,7 @@ together. Keep the bible in mind whenever you write or refine a film, and change
 **Checklist for a new or refined film**: which bible part is its piece; which neighbours its fragments point at;
 nothing revealed before its era; names, dates and voice from the bible's style guide (British spelling, plain
 words, one image per line, "plan for the tide, not for today" only from Flora, once); the bible's *The story in the
-films* table updated in the same change; check frames with `scripts/scenes/film.js` (or the film's own scene).
+films* table and the catalogue [`docs/cutscenes.md`](docs/cutscenes.md) updated in the same change; check frames with `scripts/scenes/film.js` (or the film's own scene).
 
 ## 7. Conventions
 
