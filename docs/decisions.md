@@ -4595,3 +4595,20 @@ sea) and lerped boats in straight lines, across headlands and through the ruins.
   land's heights each frame instead of a flat torus through the hills; wild trees are hidden round the camp and the
   seed's spot for the film and shown again when it ends.
 
+## D-253 — "Hello, World" retold in three chapters, in the Seedvault (2026-11-29)
+
+Flora's film was a ~20 s gag reel in a server room with a window, which the bible contradicted (the Seedvault is cut
+into the western hill) and which carried little of her piece of the canon. It is now the bible's "The vault and the
+daughter" and "Flora wakes" in three chapters (~55 s), with chapter cards and fragments (D-250): **I. The Last Hour**
+(LT 0: rain and lightning beyond the open door; the bronze door swings shut; Meridian's seal, unnamed; the emergency
+lamp and racks fail and only the bud glows; a year counter runs to LT 100), **II. The Seed** (LT 100 · First Light:
+daylight round the rim, the door opens on the dawn, roots of light run in across the floor and up the plinth; a short
+log counts the settlers twice and goes back to sleep), **III. Hello** (the Steward's Age: the boot log, she rises
+from the soil and turns, *…hello?*, the count, the winged cat flies in to the threshold, her first words, the card).
+The bible gains the First Light stir-and-nap, which reconciles "The Stray"'s fragment (*something … began, very
+carefully, to count*) with "she sleeps longer than the vault". Fragments: the seal, knowledge without authority,
+the Compact, counting twice untold why, the flame. Set notes: the chamber stands `LIFT` above the ground the city is
+built on, with a marble tunnel, an apron and a hillside outside the door; until chapter III a depth-writing backdrop
+dome of sky colour (storm murk, then dawn) hides the grown city, because building materials ignore the stage's fog.
+The loading intro is now *Unsealing the Seedvault*. Rejected: showing Meridian sealing the vault (the style guide
+forbids its point of view; the door closes on its own).

@@ -120,7 +120,7 @@ const DIAL = `<circle cx="50" cy="46" r="34" fill="none" stroke="currentColor" s
 export const INTROS = {
   stray: { kicker: 'A tale the fishers tell', title: 'The stray and the Warden', emblem: EYES, accent: '#ffe27a', glow: '#ffb84a', motes: 'twinkle' },
   flight: { kicker: 'Sky-lane charter', title: 'Clearing the sky lanes', emblem: POD, accent: '#7ff7e6', glow: '#5fb8ff', motes: 'rise' },
-  flora: { kicker: 'Civic intelligence · cold boot', title: 'Waking BG-01', emblem: FLORA, accent: '#5ff2da', glow: '#2fd6b8', motes: 'rise', scan: true },
+  flora: { kicker: 'Under the western hill', title: 'Unsealing the Seedvault', emblem: FLORA, accent: '#5ff2da', glow: '#2fd6b8', motes: 'rise', scan: true },
   remembers: { kicker: 'A chapter found', title: 'Remembering Halcyon', emblem: SEAL, accent: '#ffe6a8', glow: '#ffc870', motes: 'twinkle' },
   stirs: { kicker: 'Off the coast', title: 'Something stirs', emblem: PEARL, accent: '#9ffff0', glow: '#4fc8e8', motes: 'drift' },
   timelapse: { kicker: 'From the Seedvault archive', title: 'Rewinding the island', emblem: DIAL, accent: '#bfe8ff', glow: '#7fc4ff', motes: 'rise' },

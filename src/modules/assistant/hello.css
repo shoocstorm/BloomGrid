@@ -1,5 +1,5 @@
-/* "Hello, World" (D-185, 3D since D-197): the DOM over the 3D core room. The boot terminal, the resident count,
-   the visitor's label and Flora's first words. Prefix `hw-`; stage classes `.s-*` on `.reel.hw`. */
+/* "Hello, World" (D-185, 3D since D-197, three chapters since D-253): the DOM over the Seedvault. The century
+   counter, the boot terminal, the resident count, the visitor's label and Flora's first words. Prefix `hw-`; stage classes `.s-*` on `.reel.hw`. */
 
 .hw-count {
   position: absolute;
@@ -69,6 +69,19 @@
   content: '▌';
   animation: hw-cursor 0.8s steps(1) infinite;
 }
+.hw-log {
+  opacity: 0;
+}
+/* The log speaks twice: the brief count at First Light (log → nap), then the boot (boot → wake). */
+.hw.s-log .hw-log {
+  opacity: 1;
+}
+.hw.s-nap .hw-log {
+  opacity: 0;
+}
+.hw.s-boot .hw-log {
+  opacity: 1;
+}
 .hw.s-wake .hw-log {
   opacity: 0;
   transform: translateX(-4vw) scale(0.96);
@@ -97,14 +110,6 @@
   opacity: 1;
   transform: none;
 }
-  .hw-bubble {
-    left: calc(34% + 17vmin);
-    top: calc(66% - 16vmin);
-    max-width: 50vw;
-  }
-  .hw-log {
-    max-width: 88vw;
-  }
 @keyframes hw-again {
   30% {
     transform: scale(1.15);
@@ -120,7 +125,7 @@
 .hw-count {
   right: auto;
   left: 50%;
-  top: 14vh;
+  top: 27vh;
   translate: -50% 0;
 }
 .hw-label {
@@ -132,7 +137,7 @@
 }
 .hw-bubble {
   left: 58%;
-  top: 22vh;
+  top: 34vh;
 }
 .reel.hw .reel-card::before {
   content: '';
@@ -153,10 +158,41 @@
     max-width: 88vw;
   }
 }
+/* Each pill steps back once read: the count when the visitor arrives, the label when she speaks. */
+.hw.s-guest .hw-count,
+.hw.s-speak .hw-label {
+  opacity: 0;
+}
 /* The card has the stage: the words and labels step back. */
 .hw.s-finale .hw-bubble,
 .hw.s-finale .hw-label,
 .hw.s-finale .hw-count {
   opacity: 0;
   transition: opacity 0.5s;
+}
+
+/* The century going by (chapter I's end): a big mono year over the dark vault. */
+.hw-years {
+  position: absolute;
+  left: 50%;
+  top: 40vh;
+  translate: -50% 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  color: #ffd9a0;
+  font: 600 clamp(28px, 7vmin, 64px) / 1 var(--mono);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.hw-years span {
+  font-size: 0.45em;
+  opacity: 0.7;
+}
+.hw.s-years .hw-years {
+  opacity: 0.9;
+}
+.hw.s-seed .hw-years {
+  opacity: 0;
 }
