@@ -1,16 +1,25 @@
 import {
   AdditiveBlending,
+  BoxGeometry,
+  CatmullRomCurve3,
+  ConeGeometry,
   CylinderGeometry,
   DoubleSide,
+  Group,
+  Matrix4,
   Mesh,
   MeshBasicNodeMaterial,
   SphereGeometry,
   TorusGeometry,
+  TubeGeometry,
   Vector3,
+  type BufferGeometry,
 } from 'three/webgpu';
-import { float, uniform, uv, vec3 } from 'three/tsl';
+import { float, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { GameContext } from '@/game/context';
 import { DIFFICULTIES } from '@/sim/difficulty';
+import { hash2 } from '@/sim/random';
 import { h } from '@/ui/dom';
 import { U } from '@/render/uniforms';
 import { openReel } from '@/modules/moments/reel';
@@ -19,7 +28,8 @@ import { orbit, type Framing, type Shot, type V3 } from '@/modules/moments/shots
 import { Person3D } from '@/modules/moments/actors/person';
 import { CAST, crowdLook } from '@/modules/moments/actors/cast';
 import { BOAT_FLOAT, rowboat } from '@/modules/moments/actors/boat';
-import { glow } from '@/modules/moments/actors/rig';
+import { glow, soft } from '@/modules/moments/actors/rig';
+import { Cat3D } from '@/modules/charm/cat3d';
 import { WONDER_SITES } from '@/modules/scenery/sites';
 import { LANTERN_Y } from '@/modules/scenery/wonderModels';
 import { drawIsland } from './islandMap';
@@ -27,18 +37,21 @@ import { mapOfCity } from './cityMap';
 import './founding.css';
 
 /**
- * "First Light" (D-183, in 3D on location since D-197): the film that plays when a fresh island is founded, ~22 s,
- * shot over the player's own island (the real terrain, sea, lighthouse and hamlet, the city camera posed by the film
- * and the hour set for the film only):
+ * "First Light" (D-183, in 3D on location since D-197, retold in four chapters in D-251): the film that plays when
+ * a fresh island is founded, ~60 s, shot over the player's own island (the real terrain, sea, lighthouse and
+ * hamlet, the city camera posed by the film and the hour set for the film only). Its piece of the canon is
+ * `docs/lore/bible.md` Part VI (First Light); its fragments point at Halcyon, the Tidekin, the cat, the Seedvault
+ * and Flora, and the steward's charge (AGENTS.md §6½):
  *
- * 1. Night sea; under it, an older city sleeps. The Tidewatch Lighthouse burns on its rock: Ama Reyes lit it
- *    (canon: `docs/lore/bible.md` Part VI), and her lantern boat follows the light in toward the shore.
- * 2. Dawn breaks over the island as the boat comes in.
- * 3. A seed of light arcs from her lantern onto the hill above the hamlet; a ring of light runs out over the land and
- *    a pillar rises from the hill: the Seedvault wakes.
- * 4. The founding hamlet in the golden morning.
- * 5. A high view of the island at noon, and over it a hologram of its real map with the hamlet on it (DOM).
- * 6. The city's name drops in, "Founded · Day 1", petals fall, and **Begin** ends it.
+ * I. **The Storm** (LT 98): the Drift at night; a storm blows Ama Reyes's boat off course, and at dawn she drifts
+ *    into a bay where white columns stand in the sea (Halcyon's ruins, set pieces only while the film plays).
+ * II. **The Light**: she comes back with solar glass and lights the Tidewatch Lighthouse on the north rock; its
+ *    beam turns, and boats follow it home, a small dark cat on her bow.
+ * III. **The Seed** (LT 100): the fishers settle; a child plants a seed; light runs from it through the ground to
+ *    the hill, where the Seedvault's door opens (a pillar of light), and a ring runs out over the whole island as
+ *    the old grid hums back to life.
+ * IV. **The Compact**: the settlers meet round a fire on the beach at sunset and choose a steward; a hologram of the
+ *    island's real map, then the city's name drops in, "Founded · Day 1", petals fall, and **Begin** ends it.
  *
  * A founding plays it `instant` (D-184): it opens on black over the loading screen and stays black until that screen
  * has gone, so no city frame shows before it; its end hands the camera back before the fly-in (`leaving`) starts.
@@ -158,6 +171,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   // ── Where things are on this island ──
   const g = city.grid;
   const S = city.size;
+  const NONE = city.buildingAt(-9, -9);
   const sea = () => U.waterLevel.value as number;
   const ground = (x: number, z: number) => Math.max(sea(), g.heightAt(x, z));
   const es = city.buildingEntities();
@@ -172,7 +186,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
     hamlet.multiplyScalar(1 / es.length);
   }
   hamlet.y = ground(hamlet.x, hamlet.z);
-  // The nearest open sea from the hamlet (water all the way out, not a lagoon): the boat comes in from there.
+  // The nearest open sea from the hamlet (water all the way out, not a lagoon): the boats come in from there.
   const wet = (x: number, z: number) => x < 0 || z < 0 || x > S || z > S || g.heightAt(x, z) < sea() - 0.4;
   const dir = new Vector3(0, 0, 1);
   let shore = 1e9;
@@ -197,103 +211,292 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   const side = new Vector3(dir.z, 0, -dir.x);
   const yawSea = Math.atan2(dir.x, dir.z);
   const at = (d: number, s = 0) => new Vector3(hamlet.x + dir.x * d + side.x * s, sea(), hamlet.z + dir.z * d + side.z * s);
-  const boatFrom = at(shore + 80, -6);
-  const boatTo = at(shore + 7, 2);
-  // The seed lands on the highest ground near the hamlet.
-  const seedAt = hamlet.clone();
+  const dry = (x: number, z: number) => g.heightAt(x, z) > sea() + 0.08 && city.buildingAt(Math.floor(x), Math.floor(z)) === NONE;
+  // The beach: the last open dry ground on the way from the hamlet to the sea (the Compact's fire), and a spot a few
+  // steps inland from it where the child plants the seed.
+  let beachD = 0;
+  for (let d = shore; d >= 0; d -= 0.5) {
+    const p = at(d);
+    if (dry(p.x, p.z)) {
+      beachD = d;
+      break;
+    }
+  }
+  // The fire: the nearest spot to the water where a ring of eight people all stand on dry, open ground.
+  const ringDry = (c: Vector3) => Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2 + 0.3).every((a) => dry(c.x + Math.cos(a) * 1.7, c.z + Math.sin(a) * 1.7));
+  let beach = at(beachD);
+  search: for (let d = beachD; d > beachD - 14; d -= 0.5)
+    for (const s of [0, 2, -2, 4, -4]) {
+      const c = at(d, s);
+      if (dry(c.x, c.z) && ringDry(c)) {
+        beach = c;
+        break search;
+      }
+    }
+  beach.y = ground(beach.x, beach.z);
+  let plant = beach.clone();
+  for (const [d, s] of [
+    [-3, 2],
+    [-4, -2],
+    [-2, 4],
+    [-5, 0],
+    [-1, -4],
+    [-6, 3],
+  ] as const) {
+    const p = at(beachD + d, s);
+    if (dry(p.x, p.z)) {
+      plant = p;
+      break;
+    }
+  }
+  plant.y = ground(plant.x, plant.z);
+  // The vault: the highest ground near the hamlet.
+  const vault = hamlet.clone();
   for (let i = 0; i < 160; i++) {
     const a = (i / 160) * Math.PI * 2 * 7;
     const r = 4 + (i / 160) * 30;
     const x = hamlet.x + Math.cos(a) * r;
     const z = hamlet.z + Math.sin(a) * r;
     const y = ground(x, z);
-    if (y > seedAt.y) seedAt.set(x, y, z);
+    if (y > vault.y) vault.set(x, y, z);
   }
   const lighthouseSite = WONDER_SITES.lighthouse as readonly [number, number];
   const light = new Vector3(lighthouseSite[0] * S, sea() + LANTERN_Y, lighthouseSite[1] * S);
   const v = (p: Vector3, dy = 0): V3 => [p.x, p.y + dy, p.z];
+  /** A camera point `up` over whatever is under it, land or sea. */
+  const over = (p: Vector3, up: number): V3 => [p.x, ground(p.x, p.z) + up, p.z];
 
-  // ── The cast: Ama Reyes at the bow of her lantern boat, holding the light up; three fishers behind her. ──
-  const boat = rowboat(true);
-  boat.root.scale.setScalar(0.55);
-  boat.root.rotation.y = Math.atan2(-dir.x, -dir.z);
-  boat.lamp.emissiveIntensity = 2.4;
+  // ── Halcyon's columns in the bay (only while the film plays): white marble standing out of the sea. ──
+  const cols: BufferGeometry[] = [];
+  const m4 = new Matrix4();
+  const colAt: Vector3[] = [];
+  for (let i = 0; i < 11; i++) {
+    const p = at(shore + 16 + hash2(i, 3) * 16, (i - 5) * 2.6 + (hash2(i, 4) - 0.5) * 1.5);
+    const bed = g.heightAt(p.x, p.z);
+    const top = sea() + 0.8 + hash2(i, 5) * 2.4 * (i % 3 === 0 ? 0.4 : 1);
+    const hgt = Math.max(0.5, top - bed);
+    cols.push(new CylinderGeometry(0.32, 0.36, hgt, 14).applyMatrix4(m4.makeTranslation(p.x, bed + hgt / 2, p.z)));
+    if (i % 3 !== 0) cols.push(new BoxGeometry(0.9, 0.22, 0.9).applyMatrix4(m4.makeTranslation(p.x, top + 0.11, p.z)));
+    colAt.push(p.setY(top));
+  }
+  // Two lintels still spanning their columns.
+  for (const [a, b] of [
+    [3, 4],
+    [6, 7],
+  ] as const) {
+    const pa = colAt[a]!;
+    const pb = colAt[b]!;
+    const mid = pa.clone().lerp(pb, 0.5);
+    const len = pa.distanceTo(pb) + 0.8;
+    const y = Math.min(pa.y, pb.y) + 0.3;
+    const lintel = new BoxGeometry(len, 0.3, 0.6).rotateY(-Math.atan2(pb.z - pa.z, pb.x - pa.x));
+    cols.push(lintel.applyMatrix4(m4.makeTranslation(mid.x, y, mid.z)));
+  }
+  const ruins = new Mesh(mergeGeometries(cols), soft(0xe8e0cf, 0.6, 0.2));
+  for (const c of cols) c.dispose();
+  ruins.castShadow = ruins.receiveShadow = true;
+  stage.add(ruins);
+
+  // ── The cast ──
+  // Ama Reyes at the bow of her boat, holding her lantern up, a small dark cat on the bow; three boats follow her.
+  const boats = [rowboat(true), rowboat(false), rowboat(false), rowboat(false)];
+  const lead = boats[0]!;
+  for (const b of boats) {
+    b.root.scale.setScalar(0.55);
+    b.lamp.emissiveIntensity = 2.4;
+    stage.add(b.root);
+  }
   const ama = new Person3D(CAST.keeper);
-  ama.root.position.set(0, -0.3, 0.75);
+  ama.root.position.set(0, -0.3, 0.55);
   ama.root.rotation.y = -Math.PI / 2;
   ama.act('hold');
   ama.pose.snap();
-  boat.root.add(ama.root);
-  const crew = Array.from({ length: 3 }, (_, i) => {
-    const p = new Person3D({ ...crowdLook(i * 5 + 2), hat: 'beanie', prop: 'none' });
-    p.root.scale.setScalar(0.9);
-    p.root.position.set((i - 1) * 0.42, -0.42, -0.6 + (i % 2) * 0.25);
-    p.root.rotation.y = -Math.PI / 2;
-    p.act('sit', { headPitch: -0.1 });
+  lead.root.add(ama.root);
+  const cat = new Cat3D();
+  cat.paint({ fur: '#1b2130', belly: '#222a3a', mark: '#1b2130', eye: '#ffe27a' }, 2.6);
+  cat.winged = false;
+  cat.root.scale.setScalar(0.34);
+  cat.root.position.set(0, -0.26, 1.12);
+  cat.root.rotation.y = -Math.PI / 2;
+  cat.pose('sit');
+  lead.root.add(cat.root);
+  const sailors: Person3D[] = [];
+  boats.forEach((b, j) => {
+    for (let i = 0; i < 2; i++) {
+      const p = new Person3D({ ...crowdLook(j * 7 + i * 3 + 2), hat: 'beanie', prop: 'none' });
+      p.root.scale.setScalar(0.9);
+      p.root.position.set((i - 0.5) * 0.5, -0.42, -0.7 + i * 0.3);
+      p.root.rotation.y = -Math.PI / 2;
+      p.act('sit', { headPitch: -0.1 });
+      p.pose.snap();
+      b.root.add(p.root);
+      sailors.push(p);
+    }
+  });
+  // The Compact round a fire on the beach: Ama, the fishers, a child.
+  const fire = new Group();
+  fire.position.copy(beach);
+  const tongue = new Mesh(new ConeGeometry(0.18, 0.6, 12).translate(0, 0.3, 0), glow(0xffa64a, 4));
+  fire.add(tongue);
+  const logMat = soft(0x5a3a22, 0.9, 0.1);
+  for (let i = 0; i < 4; i++) {
+    const log = new Mesh(new CylinderGeometry(0.05, 0.05, 0.6, 8), logMat);
+    log.rotation.set(Math.PI / 2, 0, (i * Math.PI) / 4);
+    log.position.y = 0.05;
+    fire.add(log);
+  }
+  fire.visible = false;
+  stage.add(fire);
+  const folk = Array.from({ length: 8 }, (_, i) => {
+    const p = new Person3D(i === 0 ? CAST.keeper : { ...crowdLook(i * 5 + 1), prop: 'none' });
+    const a = (i / 8) * Math.PI * 2 + 0.3;
+    const r = 1.35 + hash2(i, 7) * 0.25;
+    const x = beach.x + Math.cos(a) * r;
+    const z = beach.z + Math.sin(a) * r;
+    p.root.scale.setScalar(i === 7 ? 0.3 : 0.45);
+    p.root.position.set(x, ground(x, z), z);
+    // People face +x; turned to face the fire.
+    p.root.rotation.y = Math.atan2(-(beach.z - z), beach.x - x);
+    p.act(i === 0 ? 'point' : i % 3 === 0 ? 'think' : 'stand');
     p.pose.snap();
-    boat.root.add(p.root);
+    p.root.visible = false;
+    stage.add(p.root);
     return p;
   });
-  stage.add(boat.root);
+  // The child who plants the seed, crouched over it, facing the sea.
+  const child = new Person3D({ ...crowdLook(23), prop: 'none' });
+  child.root.scale.setScalar(0.3);
+  child.root.position.copy(plant).add(new Vector3(-dir.x * 0.25, 0, -dir.z * 0.25));
+  child.root.rotation.y = Math.atan2(-dir.z, dir.x);
+  child.act('sit', { headPitch: -0.4 });
+  child.pose.snap();
+  child.root.visible = false;
+  stage.add(child.root);
 
-  // The seed of light, the ring that runs out over the land, the vault's pillar.
-  const seed = new Mesh(new SphereGeometry(0.6, 20, 14), glow(0xfff2c0, 6));
+  // ── Light: the lighthouse lamp and beam; the seed; its roots of light to the hill; the vault's pillar; the ring. ──
+  const lampMat = glow(0xfff0c0, 0);
+  const lamp = new Mesh(new SphereGeometry(1.1, 20, 14), lampMat);
+  lamp.position.copy(light);
+  const beamOn = uniform(0);
+  const beamMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false });
+  beamMat.colorNode = vec3(1, 0.9, 0.62).mul(float(0.2).mul(uv().y.mul(uv().y)).mul(beamOn));
+  const beam = new Mesh(new ConeGeometry(6, 90, 24, 1, true).translate(0, -45, 0).rotateZ(Math.PI / 2), beamMat);
+  beam.position.copy(light);
+  beam.frustumCulled = false;
+  stage.add(lamp, beam);
+  const seed = new Mesh(new SphereGeometry(0.05, 16, 10), glow(0xfff2c0, 3));
+  seed.position.copy(plant).add(new Vector3(0, 0.12, 0));
   seed.visible = false;
+  const draw = uniform(0);
+  const rootMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
+  const lit = step(uv().x, draw);
+  rootMat.colorNode = vec3(0.65, 1, 0.6).mul(lit.mul(0.45).add(smoothstep(draw.sub(0.06), draw, uv().x).mul(lit).mul(2)));
+  const roots = [-1, 0, 1].map((k) => {
+    const pts = Array.from({ length: 12 }, (_, i) => {
+      const f = i / 11;
+      const p = plant.clone().lerp(vault, f);
+      const wob = Math.sin(f * Math.PI) * (2 + k * 1.6) * (1 - f * 0.3);
+      p.x += side.x * wob;
+      p.z += side.z * wob;
+      p.y = ground(p.x, p.z) + 0.12;
+      return p;
+    });
+    return new TubeGeometry(new CatmullRomCurve3(pts), 120, 0.025, 5);
+  });
+  const rootMesh = new Mesh(mergeGeometries(roots), rootMat);
+  for (const r of roots) r.dispose();
+  rootMesh.frustumCulled = false;
   const ringOn = uniform(0);
   const ringMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
-  ringMat.colorNode = vec3(0.6, 1, 0.55).mul(ringOn);
-  const ring = new Mesh(new TorusGeometry(1, 0.012, 6, 128), ringMat);
+  ringMat.colorNode = vec3(0.6, 1, 0.55).mul(ringOn.mul(2.5));
+  const ring = new Mesh(new TorusGeometry(1, 0.02, 6, 200), ringMat);
   ring.rotation.x = Math.PI / 2;
-  ring.position.copy(seedAt).setY(seedAt.y + 0.6);
+  ring.position.copy(vault).setY(vault.y + 0.6);
   ring.visible = false;
   const pillarOn = uniform(0);
   const pillarMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, fog: false });
-  pillarMat.colorNode = vec3(1, 0.85, 0.5).mul(pillarOn.mul(float(1).sub(uv().y)).mul(0.9));
-  const pillar = new Mesh(new CylinderGeometry(1.2, 2.4, 60, 32, 1, true).translate(0, 30, 0), pillarMat);
-  pillar.position.copy(seedAt);
+  pillarMat.colorNode = vec3(1, 0.85, 0.5).mul(pillarOn.mul(float(1).sub(uv().y).pow(2)).mul(0.5));
+  const pillar = new Mesh(new CylinderGeometry(0.5, 1.4, 60, 32, 1, true).translate(0, 30, 0), pillarMat);
+  pillar.position.copy(vault);
   pillar.visible = false;
-  stage.add(seed, ring, pillar);
+  // The storm: rain that follows the boat.
+  const rain = stage.addRain(at(shore + 100), 16, 14, 2500);
+  rain.visible = false;
+  stage.add(seed, rootMesh, ring, pillar);
 
-  // ── Per frame: the boat sails in and rocks; the hour moves; the seed flies; the land wakes. ──
-  let sailAt = -1;
-  let hour = { from: 0.03, to: 0.03, at: 0, dur: 1 };
-  let seedFrom = -1;
+  // ── Per frame: the boats sail and rock (hard in the storm); the hour moves; the lamp, the roots, the ring. ──
+  type Sail = { from: Vector3; to: Vector3; t0: number; dur: number };
+  const sails: Sail[] = boats.map((b) => ({ from: b.root.position.clone(), to: b.root.position.clone(), t0: 0, dur: 0 }));
+  const sail = (i: number, from: Vector3, to: Vector3, t0: number, dur: number) => Object.assign(sails[i]!, { from: from.clone(), to: to.clone(), t0, dur });
+  let storm = 0;
+  let hour = { from: 0.02, to: 0.02, at: 0, dur: 1 };
+  let litAt = -1;
+  let rootsAt = -1;
   let bloomAt = -1;
-  const lamp = new Vector3();
+  let ringAt = -1;
+  let ringGrow = 24;
   const hourTo = (to: number, dur: number) => {
-    hour = { from: stage.timeOfDay ?? 0.03, to, at: stage.t, dur };
+    hour = { from: stage.timeOfDay ?? 0.02, to, at: stage.t, dur };
+  };
+  const hourNow = (to: number) => {
+    hour = { from: to, to, at: stage.t, dur: 1 };
   };
   stage.onFrame = (t, dt) => {
-    const k = sailAt < 0 ? 0 : Math.min(1, (t - sailAt) / 11);
-    const e = 1 - (1 - k) ** 2;
-    boat.root.position.lerpVectors(boatFrom, boatTo, e);
-    boat.root.position.y = sea() + BOAT_FLOAT * 0.55 + Math.sin(t * 1.3) * 0.03;
-    boat.root.rotation.z = Math.sin(t * 0.9) * 0.04;
+    boats.forEach((b, i) => {
+      const s = sails[i]!;
+      const k = s.dur > 0 ? Math.min(1, Math.max(0, (t - s.t0) / s.dur)) : 1;
+      const e = 1 - (1 - k) ** 2;
+      b.root.position.lerpVectors(s.from, s.to, e);
+      const rock = 1 + storm * 6;
+      b.root.position.y = sea() + BOAT_FLOAT * 0.55 + Math.sin(t * (1.3 + storm * 1.5) + i) * 0.03 * rock;
+      if (s.dur > 0 && k < 1) b.root.rotation.y = Math.atan2(s.to.x - s.from.x, s.to.z - s.from.z);
+      b.root.rotation.z = Math.sin(t * (0.9 + storm) + i * 2) * 0.04 * rock;
+      b.root.rotation.x = Math.sin(t * 1.7 + i) * 0.12 * storm;
+    });
     ama.update(dt);
-    for (const c of crew) c.update(dt);
+    cat.update(dt);
+    for (const p of sailors) p.update(dt);
+    for (const p of folk) if (p.root.visible) p.update(dt);
+    if (child.root.visible) child.update(dt);
+    rain.position.copy(lead.root.position);
     const hk = Math.min(1, (t - hour.at) / hour.dur);
     stage.setTime(hour.from + (hour.to - hour.from) * (hk * hk * (3 - 2 * hk)));
-    if (seedFrom >= 0) {
-      const s = Math.min(1, (t - seedFrom) / 2.2);
-      ama.lamp?.getWorldPosition(lamp);
-      seed.visible = s < 1;
-      seed.position.lerpVectors(lamp, seedAt, s);
-      seed.position.y += Math.sin(s * Math.PI) * (12 + seedAt.distanceTo(lamp) * 0.3);
+    if (litAt >= 0 && (stage.timeOfDay ?? 0) > 0.2 && (stage.timeOfDay ?? 0) < 0.8) {
+      // Day: the lamp burns low and its beam is gone.
+      lampMat.emissiveIntensity = 0;
+      beamOn.value = 0;
+    } else if (litAt >= 0) {
+      const l = Math.min(1, (t - litAt) / 0.8);
+      lampMat.emissiveIntensity = l * 6 * (1 + Math.sin(t * 7) * 0.05);
+      beamOn.value = l;
+      beam.rotation.y = (t - litAt) * 0.8;
+    }
+    if (fire.visible) tongue.scale.set(1 + Math.sin(t * 13) * 0.08, 1 + Math.sin(t * 9) * 0.15, 1 + Math.sin(t * 11) * 0.08);
+    if (rootsAt >= 0) {
+      const r = (t - rootsAt) / 2.6;
+      seed.visible = r < 0.25;
+      seed.position.y = plant.y + 0.12 - Math.min(1, r * 4) * 0.12;
+      draw.value = Math.min(1, Math.max(0, r));
     }
     if (bloomAt >= 0) {
       const b = t - bloomAt;
-      ring.visible = pillar.visible = true;
-      ring.scale.setScalar(2 + b * 18);
-      ringOn.value = Math.max(0, 1 - b / 3);
-      pillarOn.value = Math.min(1, b * 2) * Math.max(0, 1 - (b - 1.5) / 2.5);
+      pillar.visible = true;
+      pillarOn.value = Math.min(1, b * 2) * Math.max(0, 1 - (b - 3) / 3);
     }
-    stage.anchor.copy(boat.root.position);
+    if (ringAt >= 0) {
+      const b = t - ringAt;
+      ring.visible = true;
+      ring.scale.setScalar(2 + b * ringGrow);
+      ringOn.value = Math.min(1, b * 3) * Math.max(0, 1 - b / 4.5);
+    }
+    stage.anchor.copy(lead.root.position);
   };
   const cut = (from: Framing, to?: Framing, dur = 0, o: Partial<Shot> = {}) => {
     stage.shots = [{ at: stage.t, dur, from, to, ...o }];
   };
 
-  // ── DOM over the frame: the hologram of the island's real map, the name, petals. ──
+  // ── DOM over the frame: lightning, the hologram of the island's real map, the name, petals. ──
+  const bolt = h('div', { class: 'ftl-bolt' });
   const map = h('canvas', { class: 'ftl-map' }) as HTMLCanvasElement;
   drawIsland(map, city.seed, city.size, mapOfCity(city));
   const here = h(
@@ -311,23 +514,42 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
   const flash = h('div', { class: 'ftl-flash' });
   const petals = h('div', { class: 'ftl-petals' });
   const title = h('div', { class: 'ftl-title' });
-  reel.set.append(holo, flash, petals, title);
+  reel.set.append(bolt, holo, flash, petals, title);
+  let thunder = 0;
+  /** Lightning now and then while the storm lasts, its thunder a moment later. */
+  const lightning = async () => {
+    while (reel.alive && storm > 0) {
+      if (!(await reel.wait(1400 + hash2(thunder++, 9) * 1800))) return;
+      if (storm <= 0) return;
+      reel.pop(bolt);
+      reel.hit('thunder', 0.25 + hash2(thunder, 4) * 0.5);
+    }
+  };
 
-  // The first frame of the film, posed before anything shows: far out at night, the island a dark line.
+  // The storm: the lead boat blown in from far out, across the wind; the others wait out of sight.
+  const blownFrom = at(shore + 150, -40);
+  const blownTo = at(shore + 46, 6);
+  for (let i = 1; i < boats.length; i++) {
+    const p = at(shore + 170 + i * 10, 30 + i * 4);
+    sail(i, p, p, 0, 0);
+  }
+  sail(0, blownFrom, blownFrom, 0, 0);
   stage.setFog(null);
-  const toIsland = (up: number): V3 => [hamlet.x, hamlet.y + up, hamlet.z];
   const film = async () => {
     reel.cue('cs-night');
-    reel.bed('sea', 0.7, 2.5);
-    reel.bed('wind', 0.35, 2.5);
-    reel.bed('drone', 0.15, 3);
+    reel.bed('sea', 0.9, 2);
+    reel.bed('wind', 0.8, 2);
+    reel.bed('rain', 0.8, 2);
+    reel.bed('drone', 0.2, 3);
     if (!(await reel.wait(0))) return;
-    stage.openLocation(0.03);
-    cut(
-      { pos: v(at(shore + 110, 18), 7), look: toIsland(8), fov: 40 },
-      { pos: v(at(shore + 96, 14), 6), look: toIsland(8), fov: 38 },
-      5,
-    );
+    stage.openLocation(0.02);
+    storm = 1;
+    rain.visible = true;
+    sail(0, blownFrom, blownTo, stage.t, 16);
+    // Low beside the boat in the storm, the island a dark line ahead.
+    const sx = side.x * 4.6 + dir.x * 2.6;
+    const sz = side.z * 4.6 + dir.z * 2.6;
+    cut({ pos: [sx, 1.7, sz], look: [-dir.x * 1.2, 0.45, -dir.z * 1.2], fov: 40 }, { pos: [sx * 0.85, 1.5, sz * 0.85], look: [-dir.x * 1.6, 0.5, -dir.z * 1.6], fov: 38 }, 6, { rel: true });
     if (opts.instant) {
       // Held only until the first shot is ready: its shaders built and a few frames of it drawn, so the film opens on a
       // moving picture, not a compile stall. The loading screen under it (a founding: D-184) may still be finishing
@@ -342,8 +564,8 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
       for (let i = 0; i < 80 && ctx.engine.frames < f0 + 4; i++) if (!(await reel.wait(50))) return;
       document.body.classList.add('film-covers');
       // The lantern gets its moment (lit and blooming) however quickly the shot was ready.
-      const lit = performance.now() - held;
-      if (lit < LANTERN_MIN_MS && !(await reel.wait(LANTERN_MIN_MS - lit))) return;
+      const lit0 = performance.now() - held;
+      if (lit0 < LANTERN_MIN_MS && !(await reel.wait(LANTERN_MIN_MS - lit0))) return;
       reel.root.classList.remove('hold');
       console.info('[film] first light held on black ms', Math.round(performance.now() - held));
       // Once the loading screen has finished under the film, it no longer needs hiding.
@@ -353,79 +575,155 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
       })();
     }
 
-    // 1. Night sea, and the light on the rock.
-    if (!(await reel.wait(700))) return;
-    reel.say('Before the city, there was only the sea. Under it, an older city slept.');
-    if (!(await reel.wait(1900))) return;
-    reel.on('beacon');
-    reel.cue('cs-blink');
-    reel.hit('shimmer', 0.1);
-    cut(orbit(v(light, -6), 80, Math.atan2(light.x - S / 2, light.z - S / 2), 0.12, 34), orbit(v(light, -6), 68, Math.atan2(light.x - S / 2, light.z - S / 2) + 0.15, 0.1, 32), 2.2);
-    reel.say('Then a Drift fisher, Ama Reyes, lit a light on the north rock.');
-    if (!(await reel.wait(2000))) return;
+    // ══ I. The Storm ══
+    void lightning();
+    reel.chapter('I', 'The Storm', 'LT 98 · The Drift', 3200);
+    if (!(await reel.wait(1600))) return;
+    reel.say('Before the city, there was only the sea, and the Drift: boats that never stop moving.');
+    if (!(await reel.wait(3000))) return;
+    reel.clue('Her mother was a Tidekin reef-singer who left this island as a girl. Ama never believed a word of her stories.', 5400);
+    reel.say('One spring night, a storm blew a fisher named Ama Reyes far off her course…');
+    if (!(await reel.wait(3400))) return;
 
-    // The boat follows it home: alongside, the lantern held up.
-    reel.on('sail');
-    sailAt = stage.t;
-    // Behind and beside the boat, low over the water, looking past Ama's lantern to the island.
-    const bx = dir.x * 3.2 + side.x * 1.4;
-    const bz = dir.z * 3.2 + side.z * 1.4;
-    cut({ pos: [bx, 1.1, bz], look: [-dir.x * 4, 0.9, -dir.z * 4], fov: 40 }, { pos: [bx * 0.8, 0.9, bz * 0.8], look: [-dir.x * 5, 1.0, -dir.z * 5], fov: 38 }, 2.4, { rel: true });
-    reel.say('One boat, one lantern, a handful of fishers followed it home…');
-    if (!(await reel.wait(2300))) return;
-
-    // 2. Dawn, and the island.
-    reel.on('dawn');
-    hourTo(0.27, 3.6);
-    reel.cue('cs-whoosh');
+    // Dawn after the storm: from behind the columns, the boat drifting in.
+    storm = 0;
+    rain.visible = false;
+    reel.bed('rain', 0, 2);
+    reel.bed('wind', 0.25, 2);
+    reel.bed('sea', 0.5, 2);
     reel.bed('drone', 0, 2);
-    reel.bed('wind', 0.2, 2);
+    hourTo(0.26, 3.4);
     reel.hit('swell', 0.4, 3);
-    reel.hit('gulls', 2.2);
-    cut({ pos: v(at(shore + 60, 30), 12), look: toIsland(4), fov: 42 }, { pos: v(at(shore + 48, 22), 9), look: toIsland(6), fov: 40 }, 3.4);
-    reel.say('…to an island no map had named.');
-    if (!(await reel.wait(1100))) return;
-    ctx.bus.emit('moment', { id: 'founding', sound: 'wonder' });
-    if (!(await reel.wait(2300))) return;
+    reel.hit('gulls', 2);
+    cut({ pos: over(at(shore + 62, 3), 2.2), look: v(at(shore + 26, 1), 0.8), fov: 40 }, { pos: over(at(shore + 56, 2), 1.8), look: v(at(shore + 24, 0), 0.9), fov: 38 }, 5);
+    reel.say('…and at dawn she drifted into a bay where white columns stood in the sea.');
+    if (!(await reel.wait(2700))) return;
+    reel.clue('The stories were true. Under the bay lay Halcyon, the marble city the sea had taken a hundred years before.', 5400);
+    if (!(await reel.wait(3200))) return;
 
-    // 3. The seed: from the lantern, onto the hill.
-    reel.on('seed');
-    seedFrom = stage.t;
-    reel.cue('cs-blink');
-    cut({ pos: v(at(shore + 18, -8), 5), look: v(seedAt, 6), fov: 46 }, { pos: v(at(shore + 15, -6), 7), look: v(seedAt, 2), fov: 44 }, 2.4);
-    reel.say('A child planted the first seed.');
-    if (!(await reel.wait(2200))) return;
-    reel.on('bloom');
-    bloomAt = stage.t;
+    // ══ II. The Light ══
+    hourNow(0.93);
+    const lhYaw = Math.atan2(light.x - S / 2, light.z - S / 2);
+    cut(orbit(v(light, -6), 70, lhYaw, 0.1, 34), orbit(v(light, -6), 58, lhYaw + 0.18, 0.08, 32), 6);
+    reel.bed('sea', 0.6, 1.5);
+    reel.bed('wind', 0.35, 1.5);
+    reel.chapter('II', 'The Light', 'LT 98 · The north rock', 3000);
+    if (!(await reel.wait(1500))) return;
+    reel.say('She came back in spring with a crate of solar glass, and on the north rock she built a light.');
+    if (!(await reel.wait(3200))) return;
+    litAt = stage.t;
+    reel.pop(flash, 'go');
     reel.cue('cs-reveal');
-    reel.hit('thud', 0.1);
-    reel.hit('choir', 0.3, 2.4);
-    cut(orbit(v(seedAt, 3), 46, yawSea + 0.3, 0.35, 44), orbit(v(seedAt, 3), 40, yawSea + 0.45, 0.32, 42), 2.4);
-    reel.say('Deep in the hill, something old felt it, and woke.');
-    if (!(await reel.wait(2000))) return;
+    reel.hit('shimmer', 0);
+    reel.hit('swell', 0.2, 3);
+    reel.say('The first light on the island in a hundred years.');
+    reel.clue('Coral red and pearl white, band by band, so that on a grey morning a sailor can count the stripes and know where home is.', 5200);
+    if (!(await reel.wait(3400))) return;
 
-    // 4. The hamlet in the golden morning.
-    reel.on('homes');
-    hourTo(0.32, 2.4);
+    // The boats follow it home.
+    const home = [at(shore + 6, 1), at(shore + 7, -3), at(shore + 8, 4), at(shore + 9, -6)];
+    boats.forEach((_, i) => sail(i, at(shore + 70 + i * 9, (i % 2 ? -1 : 1) * i * 3), home[i]!, stage.t - i * 0.2, 12 + i * 0.8));
+    reel.bed('choir', 0.25, 2);
+    cut({ pos: over(at(shore + 98, 10), 9), look: v(hamlet, 4), fov: 42 }, { pos: over(at(shore + 80, 8), 7), look: v(hamlet, 4), fov: 40 }, 4);
+    reel.say('One boat followed it home. Then another. Then a handful more.');
+    if (!(await reel.wait(3000))) return;
+    // On the lead boat's bow: Ama's lantern, and a cat nobody remembers bringing.
+    const bowX = -dir.x * 2.1 + side.x * 0.9;
+    const bowZ = -dir.z * 2.1 + side.z * 0.9;
+    cut({ pos: [bowX, 0.6, bowZ], look: [-dir.x * 0.55, 0.25, -dir.z * 0.55], fov: 34 }, { pos: [bowX * 0.85, 0.55, bowZ * 0.85], look: [-dir.x * 0.6, 0.22, -dir.z * 0.6], fov: 32 }, 3.6, { rel: true });
+    cat.pose('look');
+    cat.blink();
+    reel.cue('cs-blink');
+    reel.say('');
+    reel.clue('There was a small dark cat on her bow. Nobody remembers bringing it.', 3800);
+    if (!(await reel.wait(3600))) return;
+
+    // ══ III. The Seed ══
+    hourNow(0.3);
+    reel.bed('choir', 0, 1.5);
     reel.cue('day');
-    cut(orbit(v(hamlet, 2), 26, yawSea - 0.35, 0.28, 40), orbit(v(hamlet, 2), 21, yawSea - 0.15, 0.24, 38), 2.6);
-    reel.say('Homes rose by the water, and the lights came on.');
+    // The boats are drawn up on the shore now.
+    boats.forEach((b, i) => {
+      const p = home[i]!;
+      sail(i, p, p, 0, 0);
+      b.root.rotation.y = Math.atan2(-dir.x, -dir.z) + (i - 1.5) * 0.3;
+    });
+    cat.root.visible = false;
+    ama.root.visible = false;
+    cut(orbit(v(hamlet, 2), 26, yawSea - 0.35, 0.28, 40), orbit(v(hamlet, 2), 21, yawSea - 0.15, 0.24, 38), 4);
+    reel.chapter('III', 'The Seed', 'LT 100 · First Light', 3000);
+    if (!(await reel.wait(1500))) return;
+    reel.say('They fished, mended nets and built a few homes by the water. Nobody meant to found a city.');
+    if (!(await reel.wait(3400))) return;
+
+    // A child plants a seed.
+    child.root.visible = seed.visible = true;
+    const plantView = v(plant, 0.25);
+    cut(orbit(plantView, 2.4, yawSea + 1.1, 0.35, 34), orbit(plantView, 1.8, yawSea + 0.9, 0.3, 32), 3.2);
+    reel.say('Then a child planted a seed.');
+    if (!(await reel.wait(1600))) return;
+    rootsAt = stage.t;
+    reel.hit('thud', 0);
+    reel.hit('shimmer', 0.3);
+    reel.hit('riser', 0.4, 2.2);
+    if (!(await reel.wait(1300))) return;
+
+    // Its roots of light run through the ground to the hill; the vault opens.
+    cut(orbit(v(vault, 3), 40, yawSea + 0.3, 0.35, 44), orbit(v(vault, 3), 34, yawSea + 0.45, 0.32, 42), 4);
+    reel.say('Its roots touched the old soil, and deep in the hill, a door shut for a hundred years swung open.');
+    if (!(await reel.wait(1500))) return;
+    bloomAt = ringAt = stage.t;
+    reel.cue('cs-reveal');
+    reel.hit('boom', 0);
+    reel.hit('choir', 0.3, 3);
+    reel.clue('Inside: every seed Halcyon ever grew, a map of all the island’s water, and something asleep that would one day count everyone. Twice.', 6000);
+    if (!(await reel.wait(3300))) return;
+
+    // The ring runs out over the whole island: the old grid wakes.
+    hourTo(0.42, 3);
+    reel.bed('hum', 0.45, 1.5);
+    // A second, wider ring: out over the whole island.
+    ringAt = stage.t;
+    ringGrow = S * 0.12;
+    const mid: V3 = [S / 2, sea(), S / 2];
+    cut(orbit(mid, S * 0.75, yawSea, 0.75, 44), orbit(mid, S * 0.68, yawSea + 0.12, 0.8, 44), 3.6);
+    reel.say('Under the whole island, the old grid hummed back to life.');
+    if (!(await reel.wait(3300))) return;
+
+    // ══ IV. The Compact ══
+    hourNow(0.72);
+    reel.bed('hum', 0, 1.5);
+    reel.bed('sea', 0.4, 1.5);
+    child.root.visible = false;
+    rootMesh.visible = false;
+    fire.visible = true;
+    for (const p of folk) p.root.visible = true;
+    const circle = v(beach, 0.35);
+    cut(orbit(circle, 4.2, yawSea + 0.4, 0.24, 38), orbit(circle, 3.6, yawSea + 1.5, 0.2, 36), 9, { ease: 'linear' });
+    reel.chapter('IV', 'The Compact', 'LT 100 · Day 1', 3000);
+    if (!(await reel.wait(1500))) return;
+    reel.say('The settlers met round a fire on the beach. They had all heard what became of Halcyon.');
+    if (!(await reel.wait(3400))) return;
+    reel.say('They wanted no mind to rule them: a person, answerable to them all.');
+    reel.clue('Make this a city like Halcyon was. And do not let it end like Halcyon did.', 5000, 'The charge');
+    if (!(await reel.wait(3600))) return;
+    folk.forEach((p, i) => p.act(i % 2 ? 'cheer' : 'wave'));
+    reel.hit('crowd', 0);
+    reel.say('So the Island Compact chose a steward.');
     if (!(await reel.wait(2400))) return;
 
-    // 5. Island OS, in full day: the whole island from high up, its map unfolding over it (the boat is ashore now).
+    // The island's map, the grid online.
     reel.on('holo');
-    boat.root.visible = false;
-    hourTo(0.45, 3);
+    hourTo(0.66, 3);
     reel.cue('ready');
     reel.hit('shimmer', 0.2);
-    const mid: V3 = [S / 2, sea(), S / 2];
-    cut(orbit(mid, S * 0.75, yawSea, 0.75, 44), orbit(mid, S * 0.7, yawSea + 0.12, 0.8, 44), 3);
-    reel.say('The old grid hummed back to life, and it needed a steward.');
-    if (!(await reel.wait(2600))) return;
+    cut(orbit(mid, S * 0.75, yawSea + 0.3, 0.75, 44), orbit(mid, S * 0.7, yawSea + 0.42, 0.8, 44), 3);
+    reel.say('Someone to run the old grid, and keep it running.');
+    if (!(await reel.wait(2800))) return;
 
-    // 6. The name, over the hamlet in the sun.
+    // The name, over the hamlet in the evening sun.
     reel.on('named');
-    flash.classList.add('go');
+    reel.pop(flash, 'go');
     cut(orbit(v(hamlet, 3), 40, yawSea - 0.3, 0.4, 42), orbit(v(hamlet, 3), 48, yawSea + 0.5, 0.45, 42), 16, { ease: 'linear' });
     const diff = DIFFICULTIES[city.steward.difficulty]?.label;
     // Letters drop one by one, but words stay whole (a long name wraps between words, and shrinks to fit).
@@ -439,7 +737,7 @@ export function playFounding(ctx: GameContext, done: () => void, opts: FilmOptio
         { class: 'ftl-name', style: `--len:${longest};--all:${Math.max(10, name.length)}` },
         ...words.map((w) => h('span', { class: 'ftl-word' }, ...[...w].map((ch) => h('span', { style: `--i:${li++}` }, ch)))),
       ),
-      h('p', { class: 'ftl-sub' }, 'The Island Compact chose you. Grow it gently, steward.'),
+      h('p', { class: 'ftl-sub' }, 'The Island Compact chose you, steward. Make it shine, and make it last.'),
       h('button', { class: 'ftl-go', onClick: () => reel.finish() }, 'Begin'),
     );
     title.classList.add('show');

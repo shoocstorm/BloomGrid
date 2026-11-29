@@ -259,7 +259,7 @@ export const tutorialModule: GameModule = {
       id: 'founding',
       title: 'First Light',
       icon: 'sparkle',
-      blurb: 'The founding of an island: a boat at night, a seed of light, the first hamlet, and your city’s name. Cast from the island you are on.',
+      blurb: 'The founding of an island in four chapters: the storm, the light on the north rock, the seed that woke the old grid, the Compact that chose you. Shot on the island you are on.',
       // Every growing island was founded; the showcase was not.
       earned: () => ctx.city.growth.progression,
       run: (finish) => playFounding(ctx, finish),

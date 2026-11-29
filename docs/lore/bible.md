@@ -61,6 +61,13 @@ Lighthouse**: the first light on the island in a hundred years. A handful of fis
 planted the first seed in the island's soil the Seedvault felt it and woke, and the grid that had slept under the
 hills since Halcyon came on. It needed a steward. The **Island Compact**, the settlers' council, chose one: you.
 
+**The steward's charge** is the spine of the whole story: make the island shine as Halcyon did in the Age of Marble
+(full schools, clean streets, trains on time, a harbour sailors could see from forty kilometres out) **without
+walking Halcyon's road**: no Great Paving, no One More Wall, no forecast that stops at the end of the year. Flora,
+Meridian's daughter, is there to help with the second half; she was made for nothing else. And the island's cat, a
+stray that came up out of the bay on the wings of Halcyon's drowned guardian, is there for the steward: a small,
+cute, winged genie that keeps them company on the long road.
+
 That is where the game begins. Everything you do is watched by four parties: the residents (harmony), the Compact
 (the budget and the fail clock), the mainland powers (happenings, loans, visitors) and the Deep Choir, which
 answers a city that keeps the promises by raising the **sea wonders** one by one. And somewhere in the harbour,
@@ -143,6 +150,25 @@ Halcyon called it the Great Paving and held a festival for it every year. Childr
 > *Canon detail:* the Sunken Colonnade's lintels carry glyphs from the Paving festival: a sun-disc over a wave with
 > a line through it, Meridian's seal, which reads "the sea, measured". Divers in BloomGrid's present find marble
 > pebbles stamped with it all along the bay.
+
+### The Kingfisher (the Old Warden)
+
+Halcyon took its name from the kingfisher that calms the sea, and in its Golden Centuries it built one. **The
+Kingfisher** stood on a marble plinth in the harbour mouth: a great bird of bronze and glass, Meridian's sun-disc
+seal on its breast, its wings a fan of jointed metal blades. It ran on the city's grid. When a storm came in, its
+wings opened over the harbour and the breakwater pumps under it turned the swell; the citizens saw only the wings,
+and the sea growing calm, and in time they prayed to it. Halcyon's children called it a god. Its engineers called it
+the Warden.
+
+On the night of the Long Tide it opened its wings one last time, the plinth gave way under it, and it went down
+into the bay with the city. The Tidekin found it on the sea floor among the drowned columns and called it **the Old
+Warden**; they would not dive over it.
+
+> *Canon detail:* the cat. A century later a stray with no owner lived on the broken columns in the bay (the fishers
+> say it came over on Ama Reyes's boat). On the night the first seed woke the old grid, the Warden's eye lit under
+> the water, and the stray, leaning to look, fell in. It came up flying, on jointed metal wings like the Warden's.
+> That is all anyone saw. Whether a machine chose to guard one small cat, or the grid simply woke what it touched,
+> nobody can say, and no writer should say. The cat has never explained itself. (Film: **The Stray**.)
 
 ### Echoes in the present
 
@@ -431,6 +457,22 @@ a new steward would be found. That is the fail clock.
 
 **The player is the first steward.** (On a replay, a new island, a new chapter: the Compact always chooses again.)
 
+### The steward's charge
+
+The Compact never wrote it down, but everyone on the beach knew it: *make this a city like Halcyon was, and do not
+let it end like Halcyon did.* The glory of the Age of Marble, without its fall. Every system in play is one half of
+that sentence or the other: growth, harmony, wonders and eras are the glory; ecology, the Three Promises, sea rise,
+debt and the fail clock are the fall waiting to be repeated. The steward never meets this charge in words in play;
+the films and the Chronicle let the player piece it together.
+
+### The steward's companion
+
+The stray that lives on the drowned columns (the Kingfisher's canon detail, Part I) chooses the steward in the
+film **The Stray**. From then on it is the steward's little genie: it follows them across the rooftops, warns them of
+fires and shortages, brings odd gifts, and keeps them company through the long work. It grants no wishes and fixes
+nothing; it is simply always there. It is comic relief and warmth, never a guide to the mysteries (that is Flora's
+and the Chronicle's job), though it has a habit of sitting where something old is buried.
+
 ### Flora wakes
 
 Flora sleeps longer than the vault. She wakes only when the city has enough people for her counting to matter
@@ -502,7 +544,7 @@ Drift kid who grew up on the story.
 | --- | --- | --- |
 | **Ama Reyes** | Drift fisher, builder of the Tidewatch Lighthouse, founder in all but name | Lighthouse lore; First Light |
 | **The Keeper** | Tidewatch's keeper; always one, never the same twice | Lighthouse inspector quote |
-| **Flora** | The Seedvault's mind; Meridian's cutting; the city assistant | Everywhere; her origin in Chronicle pages |
+| **Flora** | The Seedvault's mind; Meridian's cutting, its **daughter**; the city assistant | Everywhere; her origin in Chronicle pages |
 | **Meridian** | Halcyon's mind; the flame | Colonnade lore; the film; the last pages |
 | **Ilse Marrow** | The last Tidekin reef-singer on the island, who sang the Gates to sleep at LT ~60 | Chronicle, Tide Gates |
 | **Teo Varga** | A young diver who brings up Meridian's seal | The Diver arc |
@@ -511,6 +553,8 @@ Drift kid who grew up on the story.
 | **Captain Marisol Song** | Master of the Brightwater Flotilla's flagship, a fairground ship with a wheel on its deck | The Drift's envoy in the Archipelago |
 | **Steward Hale Brannock** | Kestrel Cay's steward, elected by its own compact | Kestrel Cay's envoy; the regatta bids |
 | **Grandmother Tide** | The turtle of Turtle Isle | Turtle Isle lore |
+| **The Kingfisher** (the Old Warden) | Halcyon's bronze guardian of the harbour mouth, sunk in the Long Tide | The Stray (its wings are the cat's) |
+| **The island's cat** | A stray of the bay's columns, winged by the Warden; the steward's companion, a cute winged genie; named and coated per island | The Stray; the rooftops; Flora's least reliable colleague |
 
 Resident names in arcs are otherwise drawn from the seed; these named characters are fixed.
 
@@ -573,7 +617,7 @@ each answer only after the right progress (`FRAGMENTS` in `src/sim/chronicle.ts`
 
 | Mystery | First hint | Revealed |
 | --- | --- | --- |
-| Whose ruins are in the bay? | The haze, marble pebbles (Seedling) | Halcyon's story pages (Seedling → Grove) |
+| Whose ruins are in the bay? | The haze, marble pebbles, the cat's film (Seedling) | Halcyon's story pages (Seedling → Grove) |
 | Why does the grid exist before the city? | The founding film | The Seedvault pages (Seedling) |
 | Why do wonders rise? | "Something Stirs" | The Three Promises and the Choir pages (Grove) |
 | What is the eternal flame? | Colonnade lore: "never relit, never gone out" | What the Sea Remembers + The Flame page (Canopy → Bloom) |
@@ -623,14 +667,19 @@ each answer only after the right progress (`FRAGMENTS` in `src/sim/chronicle.ts`
 
 ### The story in the films
 
-Every cutscene carries a piece of the canon. Keep them in step with it when either changes.
+Every cutscene carries a piece of the canon, and **the films together are the bible told in pieces**: a player who
+has seen them all can put the whole story back together (Halcyon and Meridian, the Long Tide, the Tidekin and the
+Choir, the vault and Flora, First Light, the steward's charge). Each film tells its own piece plainly and **hints**
+at its neighbours through **fragments** (`reel.clue`: one line of canon written in over the frame) and **chapter
+cards** (`reel.chapter`: where in the timeline the scene stands, never the present year). A hint may point at a
+mystery; only the film or page the "mysteries" table names may answer it. Keep films and this table in step.
 
 | Film | Where | What it tells |
 | --- | --- | --- |
-| **First Light** (founding) | `src/modules/tutorial/founding.ts` | An older city sleeping under the sea; Ama Reyes lights the Tidewatch Lighthouse on the north rock; the fishers follow it; Halcyon's columns stand in the bay at dawn; a child plants the first seed and the Seedvault's door lights in the hill; the old grid hums back; the Island Compact chooses the steward |
+| **First Light** (founding) | `src/modules/tutorial/founding.ts` | Four chapters on the player's own island: **The Storm** (LT 98, a storm blows Ama Reyes off course; at dawn white columns stand in the bay), **The Light** (she lights the Tidewatch Lighthouse; boats follow it home, a small dark cat on her bow), **The Seed** (LT 100, a child plants a seed; roots of light run to the hill, the Seedvault's door opens, a ring runs over the island as the old grid wakes), **The Compact** (the settlers round a fire on the beach want no mind to rule them, only a person; they choose the steward). Fragments: Ama's Tidekin mother, Halcyon under the bay, the lighthouse stripes, the cat nobody brought, the vault's sleeping mind that will count everyone twice (Flora), and the charge |
 | **Something Stirs** (every sea wonder but the colonnade) | `src/modules/moments/films/stirs.ts` | A serial: the same old fisher, one per city, misses each wonder in a new way (dozing over a boot, binoculars on a gull, a camera on the lighthouse, his granddaughter who sees it all, a blink after three coffees) until the sixth, when he sees it and tips his hat. Every episode something goes over the side (the second promise: the sea's gifts go back); under the sea the Choir's light runs in to it and something vast stirs; dolphins (its scouts) leap as the wonder rises; the card: "the Choir answers", and the Tidekin saying *keep the promises, and the sea gives back* |
 | **Hello, World** (Flora wakes) | `src/modules/assistant/hello.ts` | Her boot log: the Seedvault's wake signal (a seed in the soil), asleep since LT 0, a sealed memory archive whose origin she cannot read (Meridian), and her one directive, *plan for the tide, not for today* (Flora's one saying of it); she thinks she is a gardener |
 | **What the Sea Remembers** (Sunken Colonnade) | `src/modules/moments/films/remembers.ts` | Halcyon, Meridian, One More Wall, the Long Tide, the vault, the Tidekin's Three Promises (the Tide Gates' three rings) and the flame that never went out |
 | **Maiden Flight** (Sky-lanes) | `src/modules/moments/films/flight.ts` | Comedy; the Drift will be singing about the gull for years |
-| **The Stray** (the island's cat) | `src/modules/charm/cutscene.ts` | Folklore: the cat insists it descends from Ama Reyes's ship's cat (every Drift boat carries one). Nobody can prove otherwise |
+| **The Stray** (the island's cat) | `src/modules/charm/cutscene.ts` | A fishers' tale in four acts: Halcyon's bronze Kingfisher calms the harbour, falls in the Long Tide and lies a century under the bay; the stray (from Ama Reyes's boat, it insists) lives on the drowned columns; the night the first seed wakes the old grid the Warden's eye lights, the stray falls in and comes up on the Warden's metal wings; then the rooftop: the good fish, dawn, a slow blink, and it adopts the steward, its companion on the long road. The tale never says *why* the Warden gave its wings. Fragments point at Meridian (unnamed, its seal), the Paving and One More Wall, the flame, Ama Reyes, the vault that counts (Flora), the Three Promises and the steward's charge |
 | Ceremonies | `src/modules/moments/index.ts` | A sea wonder's ceremony: "the Choir answers", the sea gives it back to a city that keeps the promises; the Tidesong: "the Drift returns", a Drift singer aboard |

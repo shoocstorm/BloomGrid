@@ -1,5 +1,6 @@
 import {
   Bone,
+  BoxGeometry,
   BufferGeometry,
   Color,
   ConeGeometry,
@@ -21,15 +22,16 @@ import {
 } from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Coat } from './art';
-import { Blend, Blinker, glow, soft } from '@/modules/moments/actors/rig';
+import { Blend, Blinker, glow, hard, soft } from '@/modules/moments/actors/rig';
 
 /**
  * The island's cat in 3D (D-196, rebuilt in D-248): the rooftop pet in the city, and the star of "The Stray" and
- * "Hello, World". A winged cat: two small feathered wings lie folded on its back and open on their own whenever it
- * leaps or flies (`wing`, `flap`), with tips that shimmer as they spread.
+ * "Hello, World". A winged cat: two big mechanical wings (jointed alloy struts, armoured blade vanes with energy
+ * seams, a thruster at each wrist) lie folded on its back and open on their own whenever it leaps or flies
+ * (`wing`, `flap`), the seams lighting up as they spread.
  *
  * Built from many small primitives (cranium, cheek ruffs, whisker pads, a jaw with a tongue, cupped ears, eyes with
- * lids, two-bone legs with toes, a nine-bone tail, wings of a dozen feathers each), then merged into **one skinned
+ * lids, two-bone legs with toes, a nine-bone tail, wings of a dozen blades each), then merged into **one skinned
  * mesh per material** on a rig of bones (rigid weights: each primitive rides one bone). However fine the model gets,
  * it draws as about a dozen meshes, and the pose is a bone upload of ≈4 KB a frame.
  *
@@ -167,7 +169,7 @@ const POSES: Record<CatPose, Partial<Targets>> = {
   fly: { air: 1, stretch: 0.6, wing: 1, flap: 1, headPitch: 0.1, tailUp: 0.25, eye: 1.15, pupil: 0.8 },
 };
 
-/** How a coat colours the wings: its tips (a soft accent per coat, a dusk glow on the stray). */
+/** How a coat colours the wings: the energy in their seams (an accent per coat, a dusk glow on the stray). */
 const WING_TIPS: Record<string, string> = {
   ginger: '#ffc98a',
   grey: '#c9b8ff',
@@ -189,18 +191,31 @@ const LIMB = new CylinderGeometry(1, 0.85, 1, 12, 1).translate(0, -0.5, 0);
 const EAR = new ConeGeometry(1, 1, 14, 1, true).translate(0, 0.5, 0);
 const WHISKER = new CylinderGeometry(0.0016, 0.003, 0.22, 4).translate(0, 0.11, 0);
 const RING = new TorusGeometry(0.2, 0.03, 8, 28).rotateY(Math.PI / 2);
-/** A feather: a long ellipsoid from its root at x = 0 to its tip at x = −1, narrowing toward the tip. */
-const FEATHER = (() => {
-  const g = new SphereGeometry(0.5, 14, 8).translate(-0.5, 0, 0);
+/**
+ * A wing blade: a flat armour vane from its root at x = 0 to its tip at x = −1, tapering, with a chisel tip swept
+ * to the trailing side (−z) and a bevelled ridge along its top, so it reads as machined plate, not a feather.
+ */
+export const BLADE = (() => {
+  const g = new BoxGeometry(1, 1, 1, 6, 1, 2).translate(-0.5, 0, 0);
   const p = g.attributes.position!;
   for (let i = 0; i < p.count; i++) {
     const t = -p.getX(i); // 0 root → 1 tip
-    const w = 0.35 + 0.65 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.62);
-    p.setZ(i, p.getZ(i) * w);
+    let z = p.getZ(i) * (1 - 0.4 * t);
+    // Chisel: the leading edge (+z) sweeps back to meet the trailing edge at the tip.
+    if (t > 0.7 && z > 0) z *= 1 - ((t - 0.7) / 0.3) * 0.95;
+    p.setZ(i, z - 0.12 * t * t);
+    // Ridge: the centre line stands proud of the edges on top.
+    if (p.getY(i) > 0 && Math.abs(p.getZ(i)) < 0.01) p.setY(i, p.getY(i) * 1.8);
   }
   g.computeVertexNormals();
   return g;
 })();
+/** A unit box (seams, panel lines). */
+const BOX = new BoxGeometry(1, 1, 1);
+/** A joint hub: a short drum on the y axis. */
+export const HUB = new CylinderGeometry(1, 1, 1, 14, 1);
+/** A thruster bell: open at −x, narrow at the root. */
+const NOZZLE = new CylinderGeometry(0.6, 1, 1, 14, 1, true).rotateZ(-Math.PI / 2).translate(-0.5, 0, 0);
 
 const _m = new Matrix4();
 const _q = new Quaternion();
@@ -308,8 +323,12 @@ export class Cat3D {
   readonly belly = soft(0xeeeeee, 0.85, 0.9);
   readonly mark = soft(0x666666, 0.85, 0.9);
   readonly eye = new MeshStandardNodeMaterial({ roughness: 0.12, metalness: 0 });
-  readonly feather = soft(0xfbf6ee, 0.7, 0.8);
-  readonly featherTip = glow(0xffc98a, 0);
+  /** Wing armour: brushed alloy plates. */
+  readonly plate = hard(0x9aa3b0, 0.28, 0.9);
+  /** Wing frame: dark struts, hubs and thrusters. */
+  readonly frame = hard(0x2a2f38, 0.42, 0.7);
+  /** Wing energy: the seams, hub rings and thruster cores, in the coat's accent. */
+  readonly energy = glow(0xffc98a, 0);
   private dark = new MeshStandardNodeMaterial({ roughness: 0.3, color: 0x07080a });
   private pink = soft(0xe58a9a, 0.6, 0.4);
   private shine = glow(0xffffff, 1.2);
@@ -333,6 +352,7 @@ export class Cat3D {
   private collar: Bone;
   private meshes: SkinnedMesh[] = [];
   private collarMeshes: SkinnedMesh[] = [];
+  private wingMeshes: SkinnedMesh[] = [];
 
   private blend = new Blend<keyof Targets>(BASE);
   private blinker = new Blinker();
@@ -483,35 +503,50 @@ export class Cat3D {
       }
     }
 
-    // Wings: shoulder → elbow → wrist on the shoulder blades, spanning out (±z) with feathers sweeping back (−x):
-    // a downy leading edge, rows of scalloped coverts, six secondaries and seven primaries with glowing tips.
+    // Wings: big mechanical ones. Shoulder → elbow → wrist on the shoulder blades, spanning out (±z): alloy struts
+    // between joint hubs (each with a glowing ring), a thruster under the wrist, and armoured blades sweeping back
+    // (−x): a row of short covert plates over the arm, six secondaries and seven long primaries, each with an
+    // energy seam along its trailing edge.
+    const ARM = 0.2;
     for (const s of [1, -1]) {
       const shoulder = B.bone(C, -0.05, 0.19, 0.08 * s);
-      B.part(BALL, this.feather, shoulder, -0.015, 0, 0.07 * s, 0.06, 0.035, 0.09);
-      const elbow = B.bone(shoulder, 0, 0, 0.15 * s);
-      B.part(BALL, this.feather, elbow, -0.015, 0, 0.07 * s, 0.05, 0.03, 0.09);
-      const wrist = B.bone(elbow, 0, 0, 0.15 * s);
-      B.part(BALL, this.feather, wrist, -0.01, 0, 0.04 * s, 0.04, 0.025, 0.06);
-      // Coverts: two rows of small feathers over the arm (they ride the arm bones).
-      for (let k = 0; k < 5; k++) {
-        const z = (0.02 + k * 0.06) * s;
-        const bone = k < 2 ? shoulder : elbow;
-        const zz = k < 2 ? z : z - 0.15 * s;
-        B.part(FEATHER, this.feather, bone, -0.005, 0.014, zz, 0.12, 0.016, 0.075, 0, s * 0.08, 0);
-        B.part(FEATHER, this.feather, bone, -0.05, 0.01, zz + 0.02 * s, 0.13, 0.015, 0.07, 0, s * 0.05, 0);
+      const elbow = B.bone(shoulder, 0, 0, ARM * s);
+      const wrist = B.bone(elbow, 0, 0, ARM * s);
+      for (const [bone, len, r] of [
+        [shoulder, ARM, 0.022],
+        [elbow, ARM, 0.018],
+        [wrist, 0.1, 0.014],
+      ] as const) {
+        // Hub at the joint, strut out along ±z, a leading-edge fairing over it.
+        B.part(HUB, this.frame, bone, 0, 0, 0, r * 1.7, r * 2.4, r * 1.7);
+        if (!city) B.part(HUB, this.energy, bone, 0, 0, 0, r * 1.25, r * 2.6, r * 1.25);
+        B.part(LIMB, this.frame, bone, 0, 0, 0, r, len, r, (-Math.PI / 2) * s);
+        B.part(BLADE, this.plate, bone, 0.025, 0.008, 0, len * 1.05, 0.02, 0.06, 0, (Math.PI / 2) * s, 0);
+      }
+      // Thruster under the wrist, pointing back.
+      B.part(NOZZLE, this.frame, wrist, 0.03, -0.03, 0.05 * s, 0.09, 0.03, 0.03);
+      B.part(SMALL, this.energy, wrist, -0.055, -0.03, 0.05 * s, 0.012, 0.02, 0.02);
+      // Coverts: short plates overlapping along the arm.
+      for (let k = 0; k < 6; k++) {
+        const bone = k < 3 ? shoulder : elbow;
+        const z = (0.03 + (k % 3) * 0.06) * s;
+        B.part(BLADE, this.plate, bone, -0.01, 0.016, z, 0.14, 0.012, 0.06, 0, s * 0.1, 0);
       }
       const secondaries: Bone[] = [];
       for (let k = 0; k < 6; k++) {
-        const f = B.bone(elbow, 0, -0.004 - (k % 2) * 0.003, (0.0 + k * 0.028) * s);
-        B.part(FEATHER, this.feather, f, 0, 0, 0, 0.24 + k * 0.01, 0.014, 0.085);
+        const f = B.bone(elbow, 0, -0.004 - (k % 2) * 0.004, (0.01 + k * 0.036) * s);
+        const len = 0.34 + k * 0.012;
+        B.part(BLADE, this.plate, f, 0, 0, 0, len, 0.012, 0.1);
+        B.part(BOX, this.energy, f, -len * 0.5, 0, -0.047, len * 0.8, 0.014, 0.006);
         secondaries.push(f);
       }
       const primaries: Bone[] = [];
       for (let k = 0; k < 7; k++) {
-        const f = B.bone(wrist, 0, -0.006 - (k % 2) * 0.003, (0.0 + k * 0.016) * s);
-        const len = 0.27 + k * 0.03 - (k === 6 ? 0.04 : 0);
-        B.part(FEATHER, this.feather, f, 0, 0, 0, len, 0.014, 0.085);
-        B.part(FEATHER, this.featherTip, f, -len * 0.6, 0.0025, 0, len * 0.4, 0.015, 0.078);
+        const f = B.bone(wrist, 0, -0.006 - (k % 2) * 0.004, (0.0 + k * 0.02) * s);
+        const len = 0.4 + k * 0.045 - (k === 6 ? 0.06 : 0);
+        B.part(BLADE, this.plate, f, 0, 0, 0, len, 0.012, 0.11);
+        B.part(BOX, this.energy, f, -len * 0.55, 0, -0.052, len * 0.75, 0.014, 0.006);
+        if (!city) B.part(BOX, this.frame, f, -len * 0.3, 0.007, 0.01, len * 0.4, 0.004, 0.01);
         primaries.push(f);
       }
       this.wings.push({ shoulder, elbow, wrist, primaries, secondaries, side: s });
@@ -528,6 +563,7 @@ export class Cat3D {
       mesh.bind(skeleton);
       this.root.add(mesh);
       if (mesh.material === this.collarMat || mesh.material === this.bellMat) this.collarMeshes.push(mesh);
+      if (mesh.material === this.plate || mesh.material === this.frame || mesh.material === this.energy) this.wingMeshes.push(mesh);
     }
     this.meshes = meshes;
     this.collared = false;
@@ -537,7 +573,7 @@ export class Cat3D {
     this.update(0);
   }
 
-  /** Colours a coat; `glow` lights the eyes (lamp eyes in the dark). `tip` colours the wing tips. */
+  /** Colours a coat; `glow` lights the eyes (lamp eyes in the dark). `tip` colours the wings' energy seams. */
   paint(c: { fur: string; belly: string; mark: string; eye?: string; tip?: string }, glow = 0): void {
     for (const [m, col] of [
       [this.fur, c.fur],
@@ -551,13 +587,12 @@ export class Cat3D {
     this.eye.color.copy(eye);
     this.eye.emissive.copy(eye);
     this.eye.emissiveIntensity = glow;
-    // Feathers: pale, warmed a little by the coat; tips in the coat's accent (a dusk violet on a shadow coat).
+    // Wings: bright alloy tinted a little by the coat (gunmetal on a shadow coat); energy in the coat's accent.
     const dusk = glow > 1;
-    this.feather.color.set(dusk ? '#5b6072' : '#fbf6ee').lerp(new Color(c.belly), 0.2);
-    this.feather.sheenColor.copy(this.feather.color).lerp(_white, 0.5);
+    this.plate.color.set(dusk ? '#4a4f5e' : '#9aa3b0').lerp(new Color(c.fur), 0.1);
     const tip = new Color(c.tip ?? (dusk ? '#8f7cff' : '#ffc98a'));
-    this.featherTip.color.copy(tip);
-    this.featherTip.emissive.copy(tip);
+    this.energy.color.copy(tip);
+    this.energy.emissive.copy(tip);
   }
 
   paintCoat(coat: Coat): void {
@@ -571,6 +606,15 @@ export class Cat3D {
 
   get collared(): boolean {
     return !!this.collarMeshes[0]?.visible;
+  }
+
+  /** The wings (on by default): "The Stray" hides them until the Old Warden gives them. */
+  set winged(on: boolean) {
+    for (const m of this.wingMeshes) m.visible = on;
+  }
+
+  get winged(): boolean {
+    return !!this.wingMeshes[0]?.visible;
   }
 
   get posed(): CatPose {
@@ -896,11 +940,11 @@ export class Cat3D {
       const s = w.side;
       // Folded: the arm lies back along the spine, small; spread: out to the side, raised a little, beating.
       // Folded, it rolls down to hug the flank like a little cape.
-      w.shoulder.scale.setScalar(0.48 + wing * 0.62);
+      w.shoulder.scale.setScalar(0.5 + wing * 0.9);
       w.shoulder.rotation.set(s * (0.75 * (1 - wing) - wing * 0.3 - b * 0.75), -s * (1.45 * (1 - wing) + wing * 0.25), -0.15 * (1 - wing));
       w.elbow.rotation.set(-s * b * 0.3 * wing, s * (0.55 * (1 - wing)), 0);
       w.wrist.rotation.set(-s * Math.sin(this.flapPhase - 0.9) * flap * 0.35, -s * (0.35 * (1 - wing) - wing * 0.12), 0);
-      // Feathers: stacked along the arm when folded, fanned when spread (primaries from back to out).
+      // Blades: stacked along the arm when folded, fanned when spread (primaries from back to out).
       for (let k = 0; k < w.primaries.length; k++) {
         const f = k / (w.primaries.length - 1);
         const spread = 0.1 + f * 1.3;
@@ -912,8 +956,8 @@ export class Cat3D {
         w.secondaries[k]!.rotation.set(0, s * (-0.25 + f * 0.05 + (0.02 + f * 0.1 + 0.25 - f * 0.05) * wing), 0);
       }
     }
-    // The tips shimmer as the wings open (and glow a little in flight).
-    this.featherTip.emissiveIntensity = wing * (0.25 + flap * 0.35);
+    // The seams power up as the wings open (and burn brighter in flight); a faint idle glow while folded.
+    this.energy.emissiveIntensity = 0.08 + wing * (0.5 + flap * 0.7);
   }
 
   dispose(): void {

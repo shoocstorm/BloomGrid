@@ -67,7 +67,7 @@ it with ✕ or let it fade after a few seconds. Boats coming home float their ca
 
 On a fresh island it starts as a shy stray: a dark shape with lamp-bright eyes that visits now and then, keeps
 its distance and darts off when clicked. Win it over with **Befriend the stray** in Build → Goals (a second fishing dock, a park or
-garden, 250 residents, ◈250). A short film plays, and from then on the cat is yours, with its own name and coat.
+garden, 250 residents, ◈250). A film plays: the fishers' tale of how the stray got its wings (from the Kingfisher, Halcyon's drowned bronze guardian) and how it chose you. From then on the cat is yours, with its own name and coat.
 It is a little cat with folded wings: it follows you across the rooftops (its wings open for every jump), grooms, loafs, chases butterflies, and talks in a bubble: hello, morning and
 evening, milestones and new buildings, and warnings about low supplies or fires (**Show me**). Pets grow your bond
 (Friend, Buddy, Best friend); every tenth brings a gift. Settings → Display → Little charms turns it off.

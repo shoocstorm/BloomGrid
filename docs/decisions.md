@@ -4507,18 +4507,70 @@ The rooftop cat was a rigged SVG over the city (D-175/D-176). It is now the 3D c
 the scene: the city view shows the same character as "The Stray", and it can do what a sticker could not (turn to
 face you, walk about its roof, fly).
 - **Model** (`charm/cat3d.ts`): ~150 primitives (cranium, cheek ruffs, whisker pads, jaw with tongue, cupped ears,
-  eyes with two lids, two-bone legs with toes, a nine-bone tail, two feathered wings of 7 primaries / 6 secondaries /
-  coverts) merged into **one `SkinnedMesh` per material** on ≈70 bones with rigid weights. Detail costs vertices, not
+  eyes with two lids, two-bone legs with toes, a nine-bone tail, two big mechanical wings: alloy struts between
+  glowing joint hubs, a wrist thruster, armoured blades of 7 primaries / 6 secondaries / coverts) merged into **one `SkinnedMesh` per material** on ≈70 bones with rigid weights. Detail costs vertices, not
   draw calls: ≈12 meshes (fewer in the city: whiskers, toes and catchlights are sub-pixel at rooftop size and would
   flash, §8¼). The bone upload is ≈4.5 KB a frame while it is drawn.
 - **Animation**: eased `Targets` per pose; acts layered over time (look about, groom strokes, yawn, stretch bow,
   watch wiggle); two-bone IK keeps paws planted (stand, sit, walk cycle, raised paw, grooming paw); free legs in the
   air; blinks, ear flicks, squash spring, breathing; wings fold to a cape on its back and open with flaps, glide and
-  flare for every flight, tips glowing in the coat's accent.
+  flare for every flight, blade seams lighting up in the coat's accent as they spread. The wings are sci-fi machinery,
+  not feathers (steward's call): plate, frame and energy materials, ≈2 more draws than one feather material.
 - **City**: no shadow (a moving caster would invalidate the shadow map every frame, §7½), sized from the camera
   distance like the 2D cat (≈40 px), drawn in the scene from boot so the warm-up compiles its materials. Petting and
   the bubble use an invisible button kept over it (not a raycast): keyboard and screen readers keep working. Hidden
   while touring, in clean view and during the time-lapse.
 - Rejected: per-joint meshes merged with `compact()` (the films' actors, D-197): ≈55 draw calls for this level of
   detail, too many beside the city's < 300 budget.
+
+## D-249 — "The Stray" tells how the cat got its wings (2026-11-29)
+
+The adoption film was a 20 s rooftop gag; the cat's new mechanical wings (D-248) had no story. It is now a fishers'
+tale in four acts (≈75 s), canon first in `docs/lore/bible.md` (Part I, "The Kingfisher (the Old Warden)"):
+- **The Guardian / The Deep**: Halcyon (named for the kingfisher that calms the sea) built one in bronze and enamel on a
+  plinth in its harbour mouth, Meridian's sun-disc seal on its breast, run on the city's grid; the Long Tide takes it
+  down and it lies a century on the sea floor. **The Stray**: the lighthouse is lit, the fishers return, a stray lives
+  on the drowned columns; the night the first seed wakes the old grid (First Light's canon) the Warden's eye lights,
+  the cat falls in, and the Warden's blades come away as light onto it; it comes up flying. **The Rooftop**: the
+  original film, plus the wings catching the dawn.
+- **Restraint**: the tale says what the fishers saw, never why the Warden gave its wings (bible style guide: no new
+  magic, mysteries earned). The seal hints at Meridian without naming it (revealed in Canopy).
+- **Build**: one `FilmStage`, two sets: the bay 150 units out to sea from the rooftop set (+z, behind every rooftop
+  camera), re-`frame`d per act. The Warden is `charm/warden.ts` (the cat's `BLADE` / `HUB` shapes at its scale, so
+  the gift reads as the same machine); `Cat3D.winged` hides the cat's wing meshes until the gift. Underwater shots
+  add a fog-coloured backdrop sphere: past the fog, the empty background showed as a black band between sea floor
+  and surface. The Warden has a gallery exhibit (`cast:warden`, three looks).
+
+## D-250 — Films tell the bible in pieces: chapter cards and fragments (2026-11-29)
+
+The story lived in the bible and the Chronicle; the films each told an episode, and nothing led a player from one
+to the next. Now every cutscene is one piece of `docs/lore/bible.md`, and the films together are the whole of it
+(AGENTS.md §6½). Two new reel kit calls carry the connections, so any film can use them:
+- `reel.chapter(numeral, title, kicker, ms)`: a chapter card over the frame (numeral, a rule that draws, title; the
+  kicker places it in the timeline). Never the present year.
+- `reel.clue(text, ms, label)`: a *fragment*, a line of canon written in word by word at the top of the frame,
+  hinting at a neighbouring piece. Hints only; reveals stay where the bible's mysteries table puts them.
+Opacity and transform animations only (compositor); both hide under the end card. The canon gained two pillars,
+written into the bible first: **the steward's charge** (restore the Age of Marble's glory without its fall) and
+**the steward's companion** (the cat: a cute winged genie, warmth not exposition); Flora is named Meridian's
+daughter in the characters table. "The Stray" is the first film to use them: four chapter cards (LT −250 Halcyon,
+LT 0 the Long Tide, LT 98 First Light, the Steward's Age) and eight fragments (Meridian unnamed, its seal, the
+Paving and One More Wall, the flame, Ama Reyes, the vault that counts, the Three Promises, the charge), plus the
+companion line. Rejected: a lore panel or codex inside the film (it stops the film; the Chronicle is that place).
+
+## D-251 — "First Light" retold in four chapters (2026-11-29)
+
+The founding film was ~22 s of beautiful shots with little story (a light, a boat, a seed, a name). It is now the
+bible's Part VI as four chapters (~60 s), on location over the player's own island as before (D-197), with chapter
+cards and fragments (D-250): **I. The Storm** (night, rain round the boat, DOM lightning, the boat blown in; dawn
+among Halcyon's columns, set pieces built from the island's own sea floor and shown only in the film), **II. The
+Light** (the Tidewatch lamp and a turning beam lit on cue; four boats follow it home; a close shot of Ama's bow and a
+small dark cat, unwinged: the stray of "The Stray"), **III. The Seed** (the hamlet; a child crouched over a seed;
+roots of light drawn along the ground to the vault hill; its pillar; a ring across the whole island), **IV. The
+Compact** (sunset, eight settlers round a fire on the nearest open beach where all of them stand on dry ground; the
+charge as a fragment; the hologram map and the name card as before). The fragments point at Ama's Tidekin mother,
+Halcyon, the cat, Flora (asleep, "will count everyone, twice", unnamed) and the charge. Kept: the lantern intro and
+the instant-open hold over the loading screen (D-184), the hand-back to the fly-in, the name card. The beam and lamp
+go dark by day (they are only set pieces); the vault's pillar is thinner and fainter than before, since additive
+light washed out to a white slab over daylight ground.
 

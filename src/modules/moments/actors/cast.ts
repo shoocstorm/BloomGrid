@@ -1,6 +1,7 @@
 import type { GameContext } from '@/game/context';
 import { Cat3D, type CatPose } from '@/modules/charm/cat3d';
 import { COATS } from '@/modules/charm/art';
+import { Warden } from '@/modules/charm/warden';
 import { Person3D, type Look, type PersonPose } from './person';
 import { Gull3D, type GullPose } from './gull';
 import { Flora3D } from './flora';
@@ -105,7 +106,7 @@ export function addCastExhibits(ctx: GameContext): void {
     id: 'cast:cat',
     name: 'The island’s cat',
     group: 'Film cast',
-    blurb: 'The Stray and Hello, World: the island’s cat in 3D, in its ginger coat here (each island’s coat is its own).',
+    blurb: 'The Stray and Hello, World: the island’s cat in 3D, on the Old Warden’s wings, in its ginger coat here (each island’s coat is its own).',
     levels: CAT_POSES.map(cap),
     build: (level) => {
       const c = new Cat3D();
@@ -113,6 +114,22 @@ export function addCastExhibits(ctx: GameContext): void {
       c.pose(CAT_POSES[level] ?? 'idle');
       c.root.rotation.y = -0.5;
       return { object: c.root, update: (_t, dt) => c.update(dt) };
+    },
+  });
+  gallery.add({
+    id: 'cast:warden',
+    name: 'The Kingfisher (the Old Warden)',
+    group: 'Film cast',
+    blurb: 'The Stray: Halcyon’s bronze guardian of the harbour mouth, whose jointed wings the island’s cat flies on.',
+    levels: ['On its plinth', 'Wings spread', 'A century under the sea'],
+    build: (level) => {
+      const w = new Warden();
+      w.pose(level === 1 ? 1 : 0.25);
+      w.light(level === 2 ? 0.15 : 0.7);
+      w.patina(level === 2 ? 1 : 0);
+      w.root.scale.setScalar(0.5);
+      w.root.rotation.y = 0.6;
+      return { object: w.root, update: (t) => level === 1 && w.pose(1, Math.sin(t * 2.4) * 0.15) };
     },
   });
 }

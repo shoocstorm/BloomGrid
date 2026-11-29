@@ -1,5 +1,6 @@
 // "The Stray" (D-178) on `?scenario=fresh-island&nowizard`: frames the hamlet (the stray on a roof), then plays the
-// adoption cutscene and returns window.T ms into it (default 9000), for a screenshot of that beat. window.STRAY = 1
+// adoption cutscene and returns window.T ms into it (default 9000), for a screenshot of that beat (D-249: ≈5 s Halcyon,
+// 13 s the Long Tide, 19 s the deep, 26 s the stray, 33 s the Warden wakes, 41 s the gift, 47 s the flight, 58 s the rooftop). window.STRAY = 1
 // only frames the stray (no cutscene). `--after 10`.
 (async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

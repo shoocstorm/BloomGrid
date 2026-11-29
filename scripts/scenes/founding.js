@@ -1,8 +1,9 @@
 // "First Light" (D-183/D-184), the founding film, on `?scenario=fresh-island&nowizard` (`--after 8000`): plays it as
 // a replay and freezes it `window.AT` ms in (its clock and every CSS animation), so the capture shows that exact
-// moment (headless screenshots land seconds late otherwise). Stages (3D on location, D-197): ~2500 night sea,
-// ~4500 the lighthouse, ~6500 the boat sails, ~9000 dawn, ~12500 the seed, ~14500 bloom, ~16500 homes, ~19000 Island OS,
-// ~22000 the name.
+// moment (headless screenshots land seconds late otherwise). Chapters (D-251, 3D on location): ~3500 I The Storm,
+// ~11500 dawn among the columns, ~16000 II The Light (lit ~19500), ~23500 the boats, ~28500 the cat on the bow,
+// ~32500 III The Seed, ~37500 the child, ~42500 the vault opens, ~45500 the grid, ~49500 IV The Compact,
+// ~56500 Island OS, ~59500 the name.
 // `window.INSTANT = 1` plays it as a founding does (opening on black); `window.NAME` renames the city first; `window.GALLERY = 'cat' | 'film:founding'`
 // opens that gallery exhibit instead (`window.LEVEL` for the cat's coat). Evaluated by scripts/snap.mjs.
 (async () => {

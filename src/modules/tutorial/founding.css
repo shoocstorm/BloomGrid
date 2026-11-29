@@ -572,6 +572,34 @@ body.film-covers .boot-screen {
     opacity: 0;
   }
 }
+/* Lightning in the storm (D-251): a cold double flash over the frame. */
+.ftl-bolt {
+  position: absolute;
+  inset: 0;
+  background: #dfe8ff;
+  opacity: 0;
+  pointer-events: none;
+}
+.ftl-bolt.go {
+  animation: ftl-bolt 0.7s linear both;
+}
+@keyframes ftl-bolt {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.55;
+  }
+  14% {
+    opacity: 0.08;
+  }
+  22% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .ftl-title {
   position: absolute;
   left: 0;

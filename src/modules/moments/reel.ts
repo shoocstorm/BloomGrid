@@ -69,6 +69,18 @@ export interface Reel {
   /** A caption in the bottom bar ('' clears it). */
   say(text: string): void;
   /**
+   * A chapter card over the frame (D-250): `numeral` and `title` large, `kicker` above (era, year, place), held for
+   * `ms` then gone. Each film's chapters are pieces of the canon (`docs/lore/bible.md`); the kicker names where in
+   * it the player is ("LT −250 · Halcyon"). Never the present year (the bible keeps it unshown).
+   */
+  chapter(numeral: string, title: string, kicker?: string, ms?: number): void;
+  /**
+   * A fragment (D-250): one line of the canon the film only hints at, written in over the top of the frame word by
+   * word, under a small `label` ("Fragment"), for `ms`. A clue the player pieces together across films; never a
+   * reveal the bible saves for later.
+   */
+  clue(text: string, ms?: number, label?: string): void;
+  /**
    * Adds stage classes to the root, prefixed `s-` (`on('landed')` → `.s-landed`; CSS directs the motion). The
    * prefix keeps a stage name from ever matching a HUD class (a stage called `card` once picked up `.card`).
    */
@@ -111,11 +123,17 @@ export function openReel(ctx: GameContext, opts: ReelOptions, done: () => void):
   const cap = h('p', { class: 'reel-cap' });
   const skip = h('button', { class: 'reel-skip', onClick: () => reel.finish() }, 'Skip ›');
   const card = h('div', { class: 'reel-card' });
+  const chap = h('div', { class: 'reel-chapter', 'aria-live': 'polite' });
+  const frag = h('div', { class: 'reel-clue', 'aria-live': 'polite' });
+  let chapTimer = 0;
+  let fragTimer = 0;
   const confetti = h('div', { class: 'reel-confetti' });
   const root = h(
     'div',
     { class: `reel ${opts.scene}`, role: 'dialog', 'aria-label': `Cutscene: ${opts.label}` },
     set,
+    chap,
+    frag,
     confetti,
     card,
     h('div', { class: 'reel-bar top' }, skip),
@@ -165,6 +183,31 @@ export function openReel(ctx: GameContext, opts: ReelOptions, done: () => void):
       void cap.offsetWidth;
       cap.textContent = text;
       if (text) cap.classList.add('show');
+    },
+    chapter(numeral, title, kicker, ms = 3400) {
+      if (!alive) return;
+      chap.replaceChildren(
+        ...(kicker ? [h('div', { class: 'rch-kick' }, kicker)] : []),
+        h('div', { class: 'rch-num' }, h('span', { class: 'rch-word' }, 'Chapter'), numeral),
+        h('div', { class: 'rch-rule' }),
+        h('div', { class: 'rch-title' }, title),
+      );
+      chap.style.setProperty('--hold', `${ms}ms`);
+      reel.pop(chap, 'show');
+      clearTimeout(chapTimer);
+      chapTimer = window.setTimeout(() => chap.classList.remove('show'), ms + 900);
+    },
+    clue(text, ms = 4800, label = 'Fragment') {
+      if (!alive) return;
+      const words = text.split(/\s+/).filter(Boolean);
+      frag.replaceChildren(
+        h('div', { class: 'rcl-label' }, label),
+        h('p', { class: 'rcl-text' }, ...words.map((w, i) => h('span', { style: `--i:${i}` }, `${w} `))),
+      );
+      frag.style.setProperty('--hold', `${ms}ms`);
+      reel.pop(frag, 'show');
+      clearTimeout(fragTimer);
+      fragTimer = window.setTimeout(() => frag.classList.remove('show'), ms + 900);
     },
     on: (...cls) => root.classList.add(...cls.map((c) => `s-${c}`)),
     cue: (sound) => ctx.bus.emit('juice', { sound }),
