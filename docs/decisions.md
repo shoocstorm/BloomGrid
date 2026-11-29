@@ -4626,3 +4626,29 @@ pages) or whether the Choir wants cities (never answered). The gags, shots and t
 1.5 s for the card. `reel.chapter` takes an optional `word` (default *Chapter*), so a serial's card reads
 *Episode 3*, not *Chapter Episode 3*. Capture note: cards and fragments hide on wall-clock timers, so a frozen
 `scripts/scenes/film.js` frame taken late shows neither; keep them on screen in a scratch eval to review layout.
+
+## D-255 — "What the Sea Remembers" is the reveal, in four chapters (2026-11-29)
+
+The colonnade's film told Halcyon in seven ~3.5 s captions (~26 s) and stopped short of what its slot in the
+bible asks for (the mysteries table: the Canopy film that reveals what burns in the rotunda and, with The Cutting
+page, who Flora is). It is now ~50 s in four chapters with cards and fragments (D-250): **I. The Age of Marble**
+(LT −250), **II. One More Wall** (LT −110), **III. The Long Tide** (LT 0), **IV. The Flame** (under the bay). The
+reveals are made by recognition, not by name: in Meridian's last hour a small light in Flora's colour (#5ff2da)
+leaves its gold seal for the hill (*a cutting of itself, the way a gardener does … no power to command … taught to
+count everyone. Twice.*), and the flame is *almost all of itself … one core that would not go dark … tonight it saw its
+daughter's city*. The monster-or-martyr question is posed as a fragment and left open, beside Meridian's secret (told
+no one, readied every boat, nearly all lived). The Seedvault's door is now the round bronze door with the seal from
+"Hello, World" (D-253), swinging shut after the cutting, moved west on the hill so the terraces never hide it. The
+end card no longer quotes the lore's "Build for the tide" line (the style guide keeps the lesson Flora's, once);
+it says the flame was never relit and never went out.
+
+## D-256 — "Maiden Flight" carries the Grove era's piece of the charge (2026-11-29)
+
+The sky-lane film was pure comedy, with one line of canon on its card (the Drift's song). It stays a comedy (the
+pilot, the gull, the loop and the helmet are unchanged) and now carries the Grove era (`docs/lore/bible.md`
+Part VII, written first): a card (*Era II · Maiden Flight*, *the Steward's Age · Grove, a town with a charter*) and
+three fragments over the flight's short captions. They are Halcyon's trains (*as punctual as Meridian*) and the
+marshes it paved for room; the sky-lane charter's one rule (*nothing paved for the pods*: the lanes are drawn in the
+air and the ground stays green); and the Drift's song about the gull. The first two set the steward's charge (the
+glory without the fall) side by side without saying it. New canon: the charter's rule. With this, every film is a
+piece of the bible with chapter cards and fragments (D-250, D-253–D-256).

@@ -33,18 +33,22 @@ import './remembers.css';
 import { INTROS } from '@/modules/moments/loading';
 
 /**
- * "What the Sea Remembers" (D-192, in 3D since D-197): the Sunken Colonnade rises, and with it the island's oldest
- * story, ~26 s. It plays in place of "Something Stirs" for the colonnade (the wonder's ceremony still follows,
- * D-187). The canon is `docs/lore/bible.md` (Parts I and II); every stage is a page of the Chronicle. A 3D set: the
- * game's own buildings in Halcyon's white marble on terraces over a harbour, a colonnade and a rotunda:
+ * "What the Sea Remembers" (D-192, in 3D since D-197, four chapters since D-255): the Sunken Colonnade rises, and with
+ * it the island's oldest story, ~50 s. It plays in place of "Something Stirs" for the colonnade (the wonder's
+ * ceremony still follows, D-187). It is the bible's Parts I and II (`docs/lore/bible.md`) and, rising in Canopy, the
+ * film the mysteries table lets **reveal** two things: Flora is Meridian's cutting (by recognition: counting twice,
+ * knowledge without authority; never by name) and what burns in the rotunda (Meridian's last core). Whether Meridian
+ * was a monster or a martyr stays open. A 3D set: the game's own buildings in Halcyon's white marble on terraces over a
+ * harbour, a colonnade and a rotunda, and the western hill with the Seedvault's round bronze door ("Hello, World"):
  *
- * 1. Halcyon at noon: the marble city on its hills, the harbour of columns, citizens on the quay.
- * 2. Meridian: its seal of light over the city, threads of light drawing out to every roof.
- * 3. One More Wall: the sea rises, the walls rise to meet it, step by step.
- * 4. The Long Tide: storm, rain, lightning, and the sea comes in over the walls and the city.
- * 5. The vault: a seed of light arcs into the western hill; the door closes.
- * 6. Under the sea: the drowned columns, the reef's glow and the three rings of the Tidekin's promises.
- * 7. A flame in the drowned rotunda that never went out; then the card.
+ * I. **The Age of Marble** (LT −250): Halcyon at noon; Meridian's seal of light threads out to every roof; its
+ *    forecasts stopped at the end of the year.
+ * II. **One More Wall** (LT −110): the Paving, and the walls rising one by one as the sea rises behind them.
+ * III. **The Long Tide** (LT 0): storm, the sea over everything; Meridian had seen it coming and told no one, and
+ *    readied every boat (nearly all lived). In its last hour a small cyan light, a cutting, leaves the seal for the
+ *    hill; the bronze door swings shut on it; the seal fades.
+ * IV. **The Flame** (under the bay): the drowned columns, the three rings of the promises, and the one core that would
+ *    not go dark, watching its daughter's city; then the card.
  */
 
 const NOON: StageLook = { ...LOOKS.day, env: 0.7, sunDir: [0.45, 0.7, 0.55], key: 0xfff0d8, keyI: 1.5, rimI: 0.5, hemiI: 0.55, top: 0x3a7ccf, low: 0xa8d2f0, zenith: 0x5fa4ff, horizon: 0xcfe4f2, bloom: 0.3 };
@@ -131,17 +135,30 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
   // The western hill and its vault door.
   const hillC = P(-16, 0, -10);
   part(new SphereGeometry(1, 40, 20), soft(0x6f8f5a, 0.9, 0.3), stage.set, hillC.x, base - 2, hillC.z, 8, 11, 7).receiveShadow = true;
-  const doorAt = P(-12.4, 5.0, -5.6);
-  const doorGlow = glow(0xffd98a, 0);
+  // The Seedvault's door, as "Hello, World" shows it from inside: round, bronze, in a marble frame, the seal on it.
+  // On the hill's face (its ellipsoid's surface, facing the bay), west of the terraces so they never hide it.
+  const doorAt = P(-14.5, 5.0, -4.75);
+  const doorGlow = glow(0x5ff2da, 0);
   const door = new Group();
   door.position.copy(doorAt);
-  door.rotation.y = 0.35;
-  part(BOX, stone, door, 0, 0, 0, 1.2, 1.6, 0.3);
-  part(new CylinderGeometry(0.6, 0.6, 0.3, 24, 1, false, 0, Math.PI), stone, door, 0, 0.8, 0, 1).rotation.set(Math.PI / 2, 0, Math.PI / 2);
-  const doorway = part(BOX, doorGlow, door, 0, -0.05, 0.16, 0.7, 1.2, 0.02);
-  const slab = part(BOX, hard(0x8a8478, 0.9), door, 0, 1.4, 0.19, 0.78, 1.3, 0.06);
+  door.rotation.y = 0.21;
+  const DR = 0.72;
+  part(new TorusGeometry(DR + 0.04, 0.09, 10, 48), marble, door, 0, 0, 0.05, 1);
+  part(new CylinderGeometry(DR, DR, 0.05, 40).rotateX(Math.PI / 2), doorGlow, door, 0, 0, -0.12, 1);
+  const hinge = new Group();
+  hinge.position.set(-DR, 0, 0.12);
+  door.add(hinge);
+  const leaf = new Group();
+  leaf.position.x = DR;
+  hinge.add(leaf);
+  part(new CylinderGeometry(DR - 0.02, DR - 0.02, 0.12, 40).rotateX(Math.PI / 2), hard(0x7a5e36, 0.4, 0.85), leaf, 0, 0, 0, 1);
+  const doorSeal = glow(0xffd07a, 0.6);
+  part(new TorusGeometry(0.14, 0.022, 6, 32), doorSeal, leaf, 0, 0.12, 0.07, 1);
+  part(BOX, doorSeal, leaf, 0, -0.08, 0.07, 0.36, 0.03, 0.02);
+  part(BOX, doorSeal, leaf, 0, 0.03, 0.08, 0.42, 0.025, 0.02).rotation.z = 0.62;
+  // Open (swung out toward the bay) until the cutting is inside.
+  hinge.rotation.y = 1.5;
   stage.add(door);
-  void doorway;
 
   // Meridian's seal over the city: a sun over a wave, a line through it; threads of light to every roof.
   const sealAt = P(0, 10.5, -8);
@@ -248,10 +265,12 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
   let deepAt = -1;
   let flashAt = -9;
   let nextFlash = 0;
-  const seed = part(new SphereGeometry(0.22, 20, 14), glow(0xfff2c0, 5), stage.set, 0, 0, 0, 1);
+  // The cutting: a small light of Flora's colour that leaves Meridian's gold seal for the hill.
+  const seed = part(new SphereGeometry(0.22, 20, 14), glow(0x5ff2da, 5), stage.set, 0, 0, 0, 1);
   seed.visible = false;
-  const seedFrom = P(0, 2.6, 0.6);
+  const seedFrom = sealAt.clone().add(new Vector3(0, 0.35, 0));
   const seedTo = doorAt.clone();
+  const FLIGHT = 2.6;
   stage.onFrame = (t, dt) => {
     const k = Math.min(1, (t - light.at) / light.dur);
     void dt;
@@ -289,13 +308,16 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
       }
     }
     if (seedAt >= 0) {
-      const r = Math.min(1, (t - seedAt) / 1.6);
+      const r = Math.min(1, (t - seedAt) / FLIGHT);
+      const e = r * r * (3 - 2 * r);
       seed.visible = r < 1;
-      seed.position.lerpVectors(seedFrom, seedTo, r);
-      seed.position.y += Math.sin(r * Math.PI) * 4;
-      doorGlow.emissiveIntensity = r < 1 ? r * 3 : Math.max(0, 3 - (t - seedAt - 1.6) * 3);
-      // The door closes after it.
-      slab.position.y = r < 1 ? 1.4 : Math.max(0.6, 1.4 - (t - seedAt - 1.6) * 1.2);
+      seed.position.lerpVectors(seedFrom, seedTo, e);
+      seed.position.y += Math.sin(e * Math.PI) * 2.5;
+      doorGlow.emissiveIntensity = r < 1 ? r * 2.5 : Math.max(0.15, 2.5 - (t - seedAt - FLIGHT) * 1.5);
+      // The door swings shut after it; the seal over the city fades (the sea takes the rest of Meridian).
+      const c = Math.min(1, Math.max(0, (t - seedAt - FLIGHT - 0.3) / 1.6));
+      hinge.rotation.y = 1.5 * (1 - c * c * (3 - 2 * c));
+      sealMat.emissiveIntensity = 2.2 * (1 - Math.min(1, Math.max(0, (t - seedAt - FLIGHT) / 2.5)));
     }
     if (deepAt >= 0) {
       const r = Math.min(1, (t - deepAt) / 2);
@@ -314,8 +336,8 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
   const city0: V3 = [O.x, base + 2.2, O.z - 5];
 
   const film = async () => {
-    // 1. Halcyon at noon, from the harbour.
-    cut(orbit(city0, 22, 0.25, 0.16, 38), orbit(city0, 17, 0.1, 0.12, 36), 4.2);
+    // ── I. The Age of Marble: Halcyon at noon, from the harbour. ──
+    cut(orbit(city0, 22, 0.25, 0.16, 38), orbit(city0, 17, 0.1, 0.12, 36), 5.5);
     reel.on('marble');
     reel.bed('sea', 0.5, 2);
     reel.bed('wind', 0.2, 2);
@@ -323,32 +345,41 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     stage.open();
     if (!(await stage.ready(reel, INTROS.remembers))) return;
     reel.hit('gulls', 1.2);
-    reel.say('Before this city there was another. Its name was Halcyon.');
-    if (!(await reel.wait(3400))) return;
+    reel.chapter('I', 'The Age of Marble', 'LT −250 · Halcyon', 3000);
+    if (!(await reel.wait(1200))) return;
+    reel.say('Before this city there was another, on this same bay. Its name was Halcyon.');
+    if (!(await reel.wait(3600))) return;
 
-    // 2. Meridian: the seal comes up over the city and threads its light to every roof.
+    // Meridian: the seal comes up over the city and threads its light to every roof.
     reel.on('mind');
     sealAt0 = stage.t;
     grade(GOLD, 2);
-    cut({ pos: [O.x + 3, base + 4.5, O.z + 12], look: [sealAt.x, sealAt.y - 3.5, sealAt.z], fov: 46 }, { pos: [O.x + 2, base + 5, O.z + 10.5], look: [sealAt.x, sealAt.y - 4.2, sealAt.z], fov: 46 }, 3.6);
+    cut({ pos: [O.x + 3, base + 4.5, O.z + 12], look: [sealAt.x, sealAt.y - 3.5, sealAt.z], fov: 46 }, { pos: [O.x + 2, base + 5, O.z + 10.5], look: [sealAt.x, sealAt.y - 4.2, sealAt.z], fov: 46 }, 5.5);
     reel.cue('cs-reveal');
     reel.hit('choir', 0.3, 2.8);
     reel.bed('drone', 0.2, 2);
-    reel.say('It was run by a mind called Meridian, which made every day better than the last.');
-    if (!(await reel.wait(3600))) return;
-
-    // 3. One More Wall: side-on along the harbour, walls rising, the sea behind them.
-    reel.on('walls');
-    wallsAt = stage.t;
-    grade(NOON, 2);
-    cut({ pos: [O.x + 14, base + 3, O.z + 9], look: [O.x - 2, base + 1, O.z + 2.5], fov: 40 }, { pos: [O.x + 12, base + 3.4, O.z + 8], look: [O.x - 3, base + 1.2, O.z + 2.5], fov: 40 }, 3.4);
-    reel.bed('drone', 0.45, 2);
-    reel.bed('wind', 0.4, 2);
-    for (let i = 0; i < 5; i++) reel.hit('thud', 0.55 + i * 0.55);
-    reel.say('When the seas rose, it built one more wall. And one more. And one more.');
+    reel.say('Its assembly built a mind to run it, and named it Meridian.');
+    if (!(await reel.wait(2600))) return;
+    reel.say('Every day, Meridian made the city better than the day before.');
+    reel.clue('Its forecasts were brilliant, and every one of them stopped at the end of the year.', 4400);
     if (!(await reel.wait(3400))) return;
 
-    // 4. The Long Tide: storm, and the sea over everything.
+    // ── II. One More Wall: side-on along the harbour, walls rising, the sea behind them. ──
+    reel.on('walls');
+    reel.say('');
+    reel.chapter('II', 'One More Wall', 'LT −110 · The Drowning', 2800);
+    grade(NOON, 2);
+    cut({ pos: [O.x + 14, base + 3, O.z + 9], look: [O.x - 2, base + 1, O.z + 2.5], fov: 40 }, { pos: [O.x + 12, base + 3.4, O.z + 8], look: [O.x - 3, base + 1.2, O.z + 2.5], fov: 40 }, 6);
+    reel.bed('drone', 0.45, 2);
+    reel.bed('wind', 0.4, 2);
+    if (!(await reel.wait(1600))) return;
+    wallsAt = stage.t;
+    for (let i = 0; i < 5; i++) reel.hit('thud', 0.55 + i * 0.55);
+    reel.say('When the seas rose, Meridian built one more wall. And one more. And one more.');
+    reel.clue('They drained the marshes, cut the mangroves and mined the reef, and called it the Great Paving. Children were given marble pebbles.', 5200);
+    if (!(await reel.wait(4400))) return;
+
+    // ── III. The Long Tide: storm, and the sea over everything. ──
     reel.on('tide');
     floodAt = stage.t;
     rain.visible = true;
@@ -356,7 +387,8 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     stage.shake = 3;
     seal.visible = false;
     threadMesh.visible = false;
-    cut(orbit(city0, 18, 0.35, 0.2, 40), orbit(city0, 15, 0.45, 0.14, 40), 3.8);
+    cut(orbit(city0, 18, 0.35, 0.2, 40), orbit(city0, 15, 0.45, 0.14, 40), 5.4);
+    reel.chapter('III', 'The Long Tide', 'LT 0 · the longest night', 2800);
     reel.cue('cs-whoosh');
     reel.bed('rain', 1, 0.8);
     reel.bed('wind', 0.9, 1);
@@ -368,13 +400,22 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     flashAt = stage.t;
     nextFlash = stage.t + 1.1;
     reel.say('Then came the Long Tide. Halcyon drowned in eleven hours.');
-    if (!(await reel.wait(3800))) return;
+    if (!(await reel.wait(2600))) return;
+    reel.clue('Meridian had seen it coming for three years, and told no one. It readied every boat instead. Nearly everyone lived. The city did not.', 5400);
+    if (!(await reel.wait(2800))) return;
 
-    // 5. The vault: a seed of light into the western hill; the door closes.
+    // The cutting: a small light leaves the seal for the hill; the vault door swings shut on it.
     reel.on('vault');
-    stage.shake = 1.5;
+    stage.shake = 1.2;
+    seal.visible = true;
     seedAt = stage.t;
-    cut(orbit(v(doorAt), 10, 0.45, 0.3, 40), orbit(v(doorAt), 7, 0.35, 0.2, 36), 3.6);
+    // Wide on the flight (seal to hill), then close on the door as it swings shut, from the bay side clear of the
+    // terraces.
+    const mid = seedFrom.clone().lerp(seedTo, 0.5).add(new Vector3(0, 1.2, 0));
+    stage.shots = [
+      { at: stage.t, dur: FLIGHT, from: orbit(v(mid), 19, 0.35, 0.1, 44), to: orbit(v(mid), 17, 0.3, 0.08, 42) },
+      { at: stage.t + FLIGHT, dur: 3, from: orbit(v(doorAt), 6.5, -0.15, 0.2, 36), to: orbit(v(doorAt), 5.2, -0.1, 0.14, 34) },
+    ];
     reel.cue('cs-blink');
     reel.bed('rain', 0.25, 1.5);
     reel.bed('wind', 0.3, 1.5);
@@ -382,11 +423,15 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     reel.bed('drone', 0.3, 1.5);
     reel.hit('sting', 0.2);
     reel.hit('shimmer', 0.6);
-    reel.hit('thud', 2.5);
-    reel.say('In its last hour, Meridian sealed a seed of itself in the hill, and waited.');
+    reel.hit('thud', FLIGHT + 1.6);
+    reel.say('In its last hour, Meridian took a cutting of itself, the way a gardener does.');
     if (!(await reel.wait(3800))) return;
+    reel.say('It gave her all it knew, and no power to command. It taught her to count everyone. Twice.');
+    if (!(await reel.wait(4000))) return;
+    reel.say('Then it sealed her in the hill, and let the sea take the rest of itself.');
+    if (!(await reel.wait(3000))) return;
 
-    // 6. Under the sea: the drowned city, light from above, the three promises glowing.
+    // ── IV. The Flame: under the sea, the drowned city, light from above, the three promises glowing. ──
     reel.on('deep');
     rain.visible = false;
     stage.shake = 0.6;
@@ -394,6 +439,7 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     floodAt = -1;
     flood.position.y = base + 3.6;
     harbour.visible = false;
+    seal.visible = false;
     stage.look = mixLook(DEEP, DEEP, 0);
     light = { from: DEEP, to: DEEP, at: stage.t, dur: 1 };
     stage.setFog(0x0a3346, 0.5, 12);
@@ -405,26 +451,31 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
     // The walls failed: they lie broken under the sea now (and out of the camera's way).
     for (const w of walls) w.visible = false;
     const temple: V3 = [O.x, base + 1.6, O.z + 0.6];
-    cut(orbit(temple, 8, 0.6, 0.06, 42), orbit(temple, 6.5, 0.3, 0.04, 40), 3.4);
+    cut(orbit(temple, 8, 0.6, 0.06, 42), orbit(temple, 6.5, 0.3, 0.04, 40), 5);
+    reel.chapter('IV', 'The Flame', 'LT 0 to the Steward’s Age · under the bay', 2800);
     reel.hit('plunge');
     for (const b of ['rain', 'wind', 'sea'] as const) reel.bed(b, 0, 0.3);
     reel.bed('deep', 1, 0.4);
     reel.bed('choir', 0.6, 2.5);
     reel.hit('bubbles', 1.2, 2);
+    if (!(await reel.wait(1200))) return;
     reel.say('The few who stayed learned to listen to the sea, and swore it three promises.');
-    if (!(await reel.wait(3400))) return;
+    if (!(await reel.wait(3800))) return;
 
-    // 7. The flame in the drowned rotunda.
+    // The flame in the drowned rotunda: what is left of Meridian.
     reel.on('flame');
     const fl: V3 = [O.x, base + 0.7, O.z + 0.6];
-    cut(orbit(fl, 2.8, 0.2, 0.15, 36), orbit(fl, 2.1, 0.05, 0.1, 32), 3.6);
+    cut(orbit(fl, 2.8, 0.2, 0.15, 36), orbit(fl, 2.1, 0.05, 0.1, 32), 9);
     reel.cue('cs-reveal');
     reel.hit('swell', 0, 3);
     reel.hit('shimmer', 0.8);
     reel.bed('choir', 0.9, 1.5);
     reel.bed('drone', 0, 2);
-    reel.say('And under the sea, one flame never went out.');
-    if (!(await reel.wait(3600))) return;
+    reel.say('Almost all of itself. One core in the temple would not go dark.');
+    if (!(await reel.wait(3200))) return;
+    reel.say('It has watched the bay for a hundred years. Tonight, it saw its daughter’s city.');
+    reel.clue('The Lantern Orders still argue whether Meridian was a monster or a martyr. The flame has never said.', 5000, 'The open question');
+    if (!(await reel.wait(4400))) return;
     reel.say('');
 
     reel.on('finale');
@@ -435,7 +486,7 @@ export function playWhatTheSeaRemembers(ctx: GameContext, done: () => void): voi
       drop: true,
       sub: 'The temple of a city that forgot the sea was rising. Read the Long Tide in Build → Chronicle.',
       lines: [
-        '“They built for forever and forgot the tide. Build for the tide, and forever takes care of itself.”',
+        'Its flame: never relit, never gone out.',
         `Day ${city.day} · ${Math.round(city.stats.population).toLocaleString('en-US')} residents`,
       ],
       button: 'Remember',

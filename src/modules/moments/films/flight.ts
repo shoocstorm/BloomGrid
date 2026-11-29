@@ -41,6 +41,10 @@ import './flight.css';
  * 5. Touchdown at the dock: the crowd cheers, and the gull leaves with the pilot's helmet.
  * 6. Sky-lanes are open.
  *
+ * Its piece of the bible (D-256): the Grove era's sky-lane charter. A chapter card opens it, and three fragments ride
+ * the flight: Halcyon's famous trains and the marshes it paved for them, the charter's rule (*nothing paved for the
+ * pods*: the glory without the fall, never put as a lesson), and the Drift's song about the gull.
+ *
  * The pod is the city's own model (`podGeometry` / `podSurface`, drawn 3× with see-through glazing so the pilot shows);
  * the pilot, gull and crowd are the film cast (`actors/`). The checklist, countdown and card are DOM over the frame.
  */
@@ -316,6 +320,8 @@ export function playMaidenFlight(ctx: GameContext, done: () => void): void {
     stage.open();
     if (!(await stage.ready(reel, INTROS.flight))) return;
     reel.hit('gulls', 1.2);
+    reel.chapter('II', 'Maiden Flight', 'The Steward’s Age · Grove, a town with a charter', 2600, 'Era');
+    if (!(await reel.wait(1200))) return;
     reel.say('Sky-lane charter: approved. Test pilot: …available.');
     if (!(await reel.wait(1700))) return;
     reel.on('list');
@@ -351,6 +357,7 @@ export function playMaidenFlight(ctx: GameContext, done: () => void): void {
     cut({ pos: [-2.6, 1.3, 2.4], look: [1.5, 0.3, -0.4], fov: 42 }, { pos: [-2.2, 1.0, 2.6], look: [1.5, 0.4, -0.3], fov: 40 }, 2.5, { rel: true });
     reel.cue('cs-whoosh');
     reel.say('One small hop for a pod…');
+    reel.clue('Halcyon’s trains were the wonder of the coast. The mainland still says “as punctual as Meridian”. It paved its marshes to make room.', 4200);
 
     // 3. A passenger nobody booked.
     if (!(await reel.wait((GULL_LANDS - 1.5) * 1000))) return;
@@ -371,6 +378,7 @@ export function playMaidenFlight(ctx: GameContext, done: () => void): void {
     // 4. The loop, side-on, the whole of it in frame.
     cut(orbit(v(loopC), 8.5, 0.05, 0.06, 38), orbit(v(loopC), 7.8, -0.05, 0.08, 38), 2.6);
     reel.say('The gull insisted on the scenic route.');
+    reel.clue('The charter has one rule, written in by hand: nothing paved for the pods. The lanes are drawn in the air; the ground stays green.', 4400, 'The charter');
     reel.cue('cs-freeze');
     if (!(await reel.wait((FLIGHT - GULL_LANDS - 1.5 - 1.3) * 1000 - 600))) return;
     // Coming in to the dock.
@@ -408,7 +416,8 @@ export function playMaidenFlight(ctx: GameContext, done: () => void): void {
     cut(orbit(v(dockTop, 0.1), 4.2, 0.55, 0.12, 38), orbit(v(dockTop, 1.0), 7, 0.4, 0.22, 40), 2.4);
     reel.cue('cs-munch');
     reel.say('Sky-lanes: open. Hats: at your own risk.');
-    if (!(await reel.wait(2300))) return;
+    reel.clue('By the next festival the Drift had a song about the gull. It has eleven verses. The pilot is in none of them.', 4200, 'The Drift');
+    if (!(await reel.wait(4000))) return;
 
     // 6. The card, the pod at rest under the skyline.
     reel.on('finale');
