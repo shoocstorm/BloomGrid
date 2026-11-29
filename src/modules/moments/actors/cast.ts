@@ -41,7 +41,10 @@ export function crowdLook(n: number): Look {
 }
 
 const PERSON_POSES: PersonPose[] = ['stand', 'walk', 'cheer', 'startled', 'shrug', 'facepalm', 'point', 'wave', 'sit', 'fish', 'slump', 'hold', 'think', 'grip', 'read'];
-const CAT_POSES: CatPose[] = ['idle', 'wide', 'creep', 'freeze', 'tiptoe', 'leap', 'land', 'proud', 'trust'];
+const CAT_POSES: CatPose[] = [
+  ...(['idle', 'wide', 'creep', 'freeze', 'tiptoe', 'leap', 'land', 'proud', 'trust'] as const),
+  ...(['stand', 'sit', 'look', 'groom', 'yawn', 'stretch', 'walk', 'loaf', 'watch', 'pounce', 'sleep', 'wings', 'fly'] as const),
+];
 const GULL_POSES: GullPose[] = ['stand', 'fly', 'glide', 'squawk'];
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 

@@ -911,9 +911,6 @@ body.compact.flora-open #hud > :not(.ai) {
   top: calc(var(--top) + 34dvh + 8px);
   bottom: calc(var(--bot) + 104px);
 }
-.compact .gx-cat-stage .ch-cat-in {
-  --s: 4.4;
-}
 
 /* The ready call-out (D-181): full width under the top bar on phones. */
 .compact .rc {

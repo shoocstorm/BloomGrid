@@ -19,7 +19,7 @@
   charm.wander();
   await wait(900);
   const centre = () => {
-    const r = document.querySelector('.ch-cat-in')?.getBoundingClientRect();
+    const r = document.querySelector('.ch-cat')?.getBoundingClientRect();
     return r ? Math.round(Math.hypot(r.left + r.width / 2 - innerWidth / 2, r.top + r.height / 2 - innerHeight / 2)) : null;
   };
   let follow;
@@ -43,7 +43,7 @@
     await wait(window.AT ?? 1000);
   }
   for (let i = 0; i < (window.PET ?? 0); i++) {
-    document.querySelector('.ch-cat .ch-cat-in')?.click();
+    document.querySelector('.ch-cat')?.click();
     await wait(i === (window.PET ?? 0) - 1 ? 350 : 1300);
   }
   if (window.PLANE) {
@@ -62,7 +62,7 @@
     plane: !!document.querySelector('.ch-plane'),
     zzz: document.querySelectorAll('.ch-zzz').length,
     rect: (({ left, top, width, height }) => [left, top, width, height].map(Math.round))(
-      document.querySelector('.ch-cat-in')?.getBoundingClientRect() ?? {},
+      document.querySelector('.ch-cat')?.getBoundingClientRect() ?? {},
     ),
     cls: document.querySelector('.ch-cat')?.className,
     follow,

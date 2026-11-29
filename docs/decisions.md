@@ -4501,3 +4501,24 @@ Tried and dropped: keeping pixels by saturation relative to their brightness, so
 green grass through and broke the palette. Measured: 0.249 / 0.101 / 0.117 / 0.109 %. A saved `noir` choice is no
 longer valid and falls back to Bloom.
 
+## D-248 — The island's cat in 3D, with wings (2026-11-29)
+
+The rooftop cat was a rigged SVG over the city (D-175/D-176). It is now the 3D cat of the films, rebuilt and placed in
+the scene: the city view shows the same character as "The Stray", and it can do what a sticker could not (turn to
+face you, walk about its roof, fly).
+- **Model** (`charm/cat3d.ts`): ~150 primitives (cranium, cheek ruffs, whisker pads, jaw with tongue, cupped ears,
+  eyes with two lids, two-bone legs with toes, a nine-bone tail, two feathered wings of 7 primaries / 6 secondaries /
+  coverts) merged into **one `SkinnedMesh` per material** on ≈70 bones with rigid weights. Detail costs vertices, not
+  draw calls: ≈12 meshes (fewer in the city: whiskers, toes and catchlights are sub-pixel at rooftop size and would
+  flash, §8¼). The bone upload is ≈4.5 KB a frame while it is drawn.
+- **Animation**: eased `Targets` per pose; acts layered over time (look about, groom strokes, yawn, stretch bow,
+  watch wiggle); two-bone IK keeps paws planted (stand, sit, walk cycle, raised paw, grooming paw); free legs in the
+  air; blinks, ear flicks, squash spring, breathing; wings fold to a cape on its back and open with flaps, glide and
+  flare for every flight, tips glowing in the coat's accent.
+- **City**: no shadow (a moving caster would invalidate the shadow map every frame, §7½), sized from the camera
+  distance like the 2D cat (≈40 px), drawn in the scene from boot so the warm-up compiles its materials. Petting and
+  the bubble use an invisible button kept over it (not a raycast): keyboard and screen readers keep working. Hidden
+  while touring, in clean view and during the time-lapse.
+- Rejected: per-joint meshes merged with `compact()` (the films' actors, D-197): ≈55 draw calls for this level of
+  detail, too many beside the city's < 300 budget.
+

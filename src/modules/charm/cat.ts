@@ -1,28 +1,30 @@
-import { Vector3 } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
 import type { GameContext } from '@/game/context';
 import { Building, Service } from '@/ecs/components';
 import { placeBuilding } from '@/modules/construction/BuildingRenderer';
 import { isRuined } from '@/sim/hazards';
 import { h, setText } from '@/ui/dom';
 import { icon } from '@/ui/icons';
-import { BUTTERFLY_SVG, CAT_NAMES, CAT_SIDE_SVG, CAT_SVG, COATS } from './art';
+import { CAT_NAMES, COATS } from './art';
+import { Butterfly3D, Cat3D, STRIDE, type CatPose, type Targets } from './cat3d';
 
 /**
- * The island's cat (D-175, lively in D-176): a small character with a routine, not a sticker.
+ * The island's cat (D-175, lively in D-176, a pet in D-177, a winged 3D cat in the city since D-248): a small
+ * character with a routine, not a sticker.
  *
- * Awake, it picks something to do every few seconds: look around, flick an ear, groom a paw, yawn, stretch, pad
- * along its roof (side on, legs walking), settle into a loaf, watch a butterfly and pounce, or leap in an arc to a
- * neighbouring roof. Its eyes follow the pointer when it comes near, and it perks up when hovered. A click pets it
- * (hearts, a meow, a squish; a purr every fifth pet, a gift every tenth). At night it sleeps, with the odd ear
- * twitch and tail flick.
+ * It lives in the 3D city, on the rooftops (`Cat3D`, one skinned mesh per material, no shadow). Awake, it picks
+ * something to do every few seconds: look about, flick an ear, groom a paw, yawn, stretch, pad about its roof, settle
+ * into a loaf, show off its wings, watch a butterfly and pounce, or leap to a neighbouring roof: a crouch, the wings
+ * spring open, a few beats up, a glide, a flare and a soft landing as they fold away. It turns to face you, and its
+ * head follows the pointer when it comes near. A click pets it (hearts, a meow, a squash, a happy squint; a purr every
+ * fifth pet, a gift every tenth). At night it sleeps curled up, with the odd ear twitch and tail flick.
  *
- * Everything is DOM over the city: the element is anchored to a roof each frame; poses and acts are CSS classes
- * (`pose-side`, `act-*`) on the rigged SVG (`art.ts`); the walk offset and leap arc are written per frame, one
- * element only.
+ * It is drawn at a readable size whatever the zoom (its scale follows the camera distance, like the 2D cat it
+ * replaced), and an invisible button follows it on screen for the pointer, the keyboard and its speech bubble.
  *
- * A pet (D-177): it follows the view (leaping roof to roof toward the screen's middle, or dropping in when you have
- * gone far), comes to you before it speaks, and talks in a bubble that rides above it (`talk`). Its bond with the
- * steward grows with pets (`BONDS`).
+ * A pet (D-177): it follows the view (flying roof to roof toward the screen's middle, or gliding down from the sky
+ * when you have gone far), comes to you before it speaks, and talks in a bubble that rides above it (`talk`). Its
+ * bond with the steward grows with pets (`BONDS`).
  */
 export interface Spot {
   eid: number;
@@ -46,6 +48,7 @@ export type Act =
   | 'stretch'
   | 'walk'
   | 'loaf'
+  | 'wings'
   | 'watch'
   | 'pounce'
   | 'flick'
@@ -62,6 +65,7 @@ const AWAKE: [Act | 'leap' | 'butterfly', number][] = [
   ['stretch', 1.2],
   ['walk', 3.5],
   ['loaf', 1],
+  ['wings', 0.9],
   ['butterfly', 0.9],
   ['leap', 1.6],
 ];
@@ -75,28 +79,52 @@ const ASLEEP: [Act, number][] = [
 /** Seconds each act lasts (walks and loafs set their own). */
 const LENGTH: Partial<Record<Act, number>> = {
   sit: 2.5,
-  look: 2.8,
+  look: 3.2,
   twitchL: 0.7,
   twitchR: 0.7,
   groom: 3.4,
-  yawn: 1.9,
+  yawn: 2.1,
   stretch: 2.1,
+  wings: 2.6,
   watch: 2.6,
   pounce: 0.7,
   flick: 1,
   stir: 2.2,
 };
+/** The pose each act shows (awake; asleep, everything is curled up but `stir`). */
+const POSE_OF: Record<Act, CatPose> = {
+  sit: 'sit',
+  look: 'look',
+  twitchL: 'sit',
+  twitchR: 'sit',
+  groom: 'groom',
+  yawn: 'yawn',
+  stretch: 'stretch',
+  walk: 'walk',
+  loaf: 'loaf',
+  wings: 'wings',
+  watch: 'watch',
+  pounce: 'pounce',
+  flick: 'sleep',
+  stir: 'loaf',
+};
 const MEWS = ['mrrp!', 'mew?', 'prrrt', 'meow!', 'mrow', '…mew'];
 const BUTTERFLIES = ['#ffd45e', '#ff9ec4', '#9fd8ff', '#c7a6ff', '#ffffff'];
 /** Beyond this camera distance the cat would dwarf the roofs: it hides. */
 const CAT_FAR = 260;
-/** Walk speed, in roof half-widths per second. */
-const WALK_SPEED = 0.42;
-/** A leap reaches roofs this far (world units); farther, the cat hops off and appears on the new roof. */
+/** Its height on screen at a middling zoom (px), and the cat's own height (cat units, to the ears). */
+const CAT_PX = 40;
+const CAT_H = 0.75;
+/** Walk speed, in cat lengths per second (the legs match it through `STRIDE`). */
+const WALK_SPEED = 0.5;
+/** A leap reaches roofs this far (world units); farther, the cat flies off and glides down onto the new roof. */
 const LEAP_REACH = 40;
+/** Seconds of crouch (and wings opening) before a take-off, and of folding them after a landing. */
+const PREP = 0.32;
+const FOLD = 0.45;
 
 /** The stray's shadow coat (D-178): it reads as a silhouette with lamp-bright eyes. */
-const STRAY = { fur: '#3a3f4a', belly: '#4b515d', mark: '#3a3f4a', eye: '#ffd75e' };
+export const STRAY = { fur: '#3a3f4a', belly: '#4b515d', mark: '#3a3f4a', eye: '#ffd75e', tip: '#8f7cff' };
 
 /** A stray's visits (real seconds while the charms show): the first after founding, between visits, each visit. */
 const STRAY_FIRST: [number, number] = [50, 80];
@@ -127,6 +155,9 @@ const pick = <T>(table: [T, number][]): T => {
   for (const [v, w] of table) if ((r -= w) <= 0) return v;
   return table[0]![0];
 };
+/** An angle wrapped into (−π, π]. */
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 export interface SpotOptions {
   /** Tallest roof (world units). */
@@ -182,20 +213,52 @@ export function homeSpot(ctx: GameContext, exclude: number | null, opts: SpotOpt
   return null;
 }
 const _ndc = new Vector3();
+const _ray = new Vector3();
+
+/** A flight: a leap between roofs, a glide down from the sky onto one, or a take-off out of sight. */
+interface Flight {
+  kind: 'leap' | 'arrive' | 'leave';
+  from: Vector3;
+  to: Vector3;
+  /** Seconds since it began (the crouch first, then the air). */
+  t: number;
+  prep: number;
+  dur: number;
+  /** Arc height (world units). */
+  h: number;
+  spot: Spot | null;
+}
+
+/** Reused override objects (the flight's phases, a hover, none). */
+const AIR: Partial<Targets> = { air: 1, wing: 1, flap: 1, stretch: 1, crouch: 0, sit: 0 };
+const CROUCH: Partial<Targets> = { crouch: 0.6, sit: 0, wing: 1, flap: 0, earBack: 0.3, eye: 1.2, pupil: 1 };
+const FOLDING: Partial<Targets> = { wing: 1, flap: 0 };
+const HOVER: Partial<Targets> = { eye: 1.15, pupil: 0.9, earBack: -0.15, tailUp: 0.8 };
+const NONE: Partial<Targets> = {};
 
 export class Cat {
   readonly el: HTMLButtonElement;
-  private inner = h('span', { class: 'ch-cat-in' });
-  private side = h('span', { class: 'ch-side' });
   name = 'Miso';
   pets = 0;
   at: Spot | null = null;
-  private ndc = new Vector3();
+  /** The 3D cat and the group that places it in the city. */
+  readonly model = new Cat3D({ city: true });
+  private holder = new Group();
   private v = new Vector3();
-  /** Screen position of the roof point last frame (px), for the pointer and the walk. */
+  private head = new Vector3();
+  /** Where its paws are (world), which way it faces (yaw about +y; 0 faces +x) and its world scale. */
+  private pos = new Vector3();
+  private yaw = 0;
+  private faceYaw = 0;
+  private scale = 2;
+  /** Pop in / out (0…1) when it appears from or leaves for out of sight. */
+  private appear = 0;
+  /** Screen position of the cat last frame (px), for the pointer and following. */
   private sx = 0;
   private sy = 0;
+  private pxPerUnit = 1;
   private visible = false;
+  private shown = true;
 
   // Behaviour.
   private act: Act = 'sit';
@@ -205,16 +268,16 @@ export class Cat {
   private asleep = false;
   private hover = false;
   private findIn = 0;
-  /** Walk: position along the roof in half-widths (−1…1), and where it is heading. */
-  private wx = 0;
-  private wxTo = 0;
-  private lastTx = '';
-  /** The roof's walkable half-width on screen (px), last frame. */
+  /** Walking: where on the roof it is heading (world), and the roof's walkable half-extent (world units). */
+  private walkTo: { x: number; z: number } | null = null;
   private range = 0;
-  private look = '';
-  /** A leap in progress: world arc from one roof to the next. */
-  private leap: { from: Spot; to: Spot; t: number; dur: number; h: number } | null = null;
-  private butterfly: HTMLElement | null = null;
+  private flight: Flight | null = null;
+  private folding = 0;
+  /** A pounce's hop (seconds left). */
+  private hop = 0;
+  private butterfly: Butterfly3D | null = null;
+  private bfAt = new Vector3();
+  private lookW = 0;
 
   // A pet (D-177): following and talking.
   private followIn = 1;
@@ -227,6 +290,7 @@ export class Cat {
   private talkLeft = 0;
   /** The bubble's shift to stay on screen (px). */
   private bx = 0;
+  private lastBox = '';
   private pendingTalk: (() => void) | null = null;
   /** The module's hooks: a chase starts (it may say "wait for me"), the bond grows. */
   onFollow: (() => void) | null = null;
@@ -243,11 +307,8 @@ export class Cat {
     private ctx: GameContext,
     private host: CatHost,
   ) {
-    this.inner.innerHTML = CAT_SVG;
-    this.side.innerHTML = CAT_SIDE_SVG;
-    this.inner.append(this.side);
     this.talkEl.append(this.talkName, this.talkText, this.talkAct);
-    this.el = h('button', { class: 'ch-cat hidden' }, this.inner, this.talkEl) as HTMLButtonElement;
+    this.el = h('button', { class: 'ch-cat hidden' }, this.talkEl) as HTMLButtonElement;
     // The bubble is the cat's, but a click on it is not a pet: it dismisses (or runs its button).
     this.talkEl.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -266,6 +327,11 @@ export class Cat {
       this.hover = false;
       this.el.classList.remove('hover');
     });
+    this.holder.add(this.model.root);
+    this.holder.name = 'island-cat';
+    // In the scene from the start, so the boot's shader warm-up compiles its materials (no hitch when it first
+    // shows); the first frame hides it until it has a roof.
+    ctx.scene.add(this.holder);
   }
 
   /**
@@ -285,22 +351,20 @@ export class Cat {
     this.titleIt();
     setText(this.talkName, stray ? '???' : this.name);
     this.hush();
+    this.clearButterfly();
     this.at = null;
-    this.leap = null;
+    this.flight = null;
     this.findIn = 2;
     this.strayIn = rand(...STRAY_FIRST);
     this.el.classList.add('hidden');
     this.setAct('sit', 1);
   }
 
-  /** The coat, or before adoption the stray's shadow with glowing eyes (D-178). */
+  /** The coat, or before adoption the stray's shadow with glowing eyes and dusk wings (D-178); a collar once adopted. */
   private paint(): void {
-    const s = this.el.style;
-    const c = this.stray ? STRAY : this.coat;
-    s.setProperty('--fur', c.fur);
-    s.setProperty('--belly', c.belly);
-    s.setProperty('--mark', c.mark);
-    s.setProperty('--eye', c.eye ?? '#1f2a24');
+    if (this.stray) this.model.paint(STRAY, 1.4);
+    else this.model.paintCoat(this.coat);
+    this.model.collared = !this.stray;
     this.el.classList.toggle('stray', this.stray);
   }
 
@@ -328,24 +392,18 @@ export class Cat {
     setText(this.talkName, '???');
     this.hush();
     this.endAct();
-    this.leap = null;
+    this.clearButterfly();
+    this.flight = null;
     this.at = null;
     this.strayIn = rand(...STRAY_FIRST);
     this.el.classList.add('hidden');
   }
 
-  /** A stray's visit ends: off the roof and out of sight. */
+  /** A stray's visit ends: up and away. */
   private leave(): void {
     this.endAct();
     this.hush();
-    this.el.classList.remove('land', 'arrive');
-    this.el.classList.add('hop');
-    this.busy = 0.5;
-    setTimeout(() => {
-      if (!this.stray) return;
-      this.at = null;
-      this.el.classList.add('hidden');
-    }, 420);
+    this.fly('leave', null);
   }
 
   /** Hover title and label, with the bond. */
@@ -395,8 +453,9 @@ export class Cat {
       void this.talkEl.offsetWidth;
       this.talkEl.classList.add('pop');
       this.talkLeft = opts.ttl ?? Math.min(9, 3.5 + text.length / 18) + (a ? 3 : 0);
+      if (!this.asleep) this.model.meow();
     };
-    if (this.visible && this.at) return show();
+    if (this.visible && this.at && !this.flight) return show();
     this.pendingTalk = show;
     if (!this.come()) this.pendingTalk = null;
   }
@@ -411,101 +470,172 @@ export class Cat {
     return this.talkLeft > 0 || !!this.pendingTalk;
   }
 
-  /** Into view near the middle of the screen (a drop in); true when it is (or now will be) in view. */
+  /** Into view near the middle of the screen (a glide down); true when it is (or now will be) in view. */
   come(): boolean {
     if (this.stray && this.away) return false;
-    if (this.visible && this.at && !this.leap) return true;
-    if (this.leap) return true;
+    if (this.flight && this.flight.kind !== 'leave') return true;
+    if (this.visible && this.at) return true;
     const spot = homeSpot(this.ctx, this.at?.eid ?? null, { any: true });
     if (!spot) return false;
     this.endAct();
-    this.settle(spot);
+    this.fly('arrive', spot);
     return true;
   }
 
   // ── Moving between roofs ──
 
-  /** On a roof: `land` from a leap (a squash), `arrive` from out of sight (a drop in). */
-  private settle(spot: Spot, how: 'land' | 'arrive' = 'arrive'): void {
-    this.at = spot;
-    this.wx = this.wxTo = 0;
-    this.el.classList.remove('hidden', 'hop', 'land', 'arrive');
-    void this.el.offsetWidth;
-    this.el.classList.add(how);
-  }
-
-  /** To a roof in view: a leap when one is near, otherwise off this roof and onto the other. */
+  /** To a roof in view: a leap when one is near, otherwise up and away, gliding down onto the other. */
   wander(): boolean {
+    if (this.flight) return false;
     const from = this.at;
     const near = from && this.visible ? homeSpot(this.ctx, from.eid, { near: from, any: true }) : null;
     if (from && near) return this.leapTo(near);
     const spot = homeSpot(this.ctx, from?.eid ?? null, { any: true });
     if (!spot) return false;
-    if (!from) {
-      this.settle(spot);
-      return true;
-    }
     this.endAct();
-    this.el.classList.remove('land');
-    this.el.classList.add('hop');
-    this.busy = 0.45;
-    setTimeout(() => this.settle(spot), 420);
+    this.fly('arrive', spot);
     return true;
   }
 
   private leapTo(to: Spot): boolean {
-    const from = this.at!;
-    const start = { ...from, x: from.x, y: from.y, z: from.z };
-    const d = Math.hypot(to.x - from.x, to.z - from.z);
     this.endAct();
     this.clearButterfly();
-    this.leap = { from: start, to, t: 0, dur: Math.min(1.3, 0.55 + d * 0.02), h: 2.5 + d * 0.22 };
-    // Face the way it jumps (on screen).
-    this.ndc.set(to.x, to.y, to.z).project(this.ctx.camera);
-    const toX = ((this.ndc.x + 1) * innerWidth) / 2;
-    this.face(toX >= this.sx ? 1 : -1);
-    this.el.classList.add('pose-side', 'act-leap');
-    this.wx = this.wxTo = 0;
-    this.busy = this.leap.dur + 0.3;
+    this.fly('leap', to);
+    return true;
+  }
+
+  /** Starts a flight (see `Flight`); the cat faces where it goes. */
+  private fly(kind: Flight['kind'], spot: Spot | null): void {
+    const to = new Vector3();
+    const from = this.pos.clone();
+    if (kind === 'leave') {
+      // Up and out, away from the camera.
+      const cam = this.ctx.camera.position;
+      const away = this.v.set(from.x - cam.x, 0, from.z - cam.z).normalize();
+      to.copy(from).addScaledVector(away, 6 * this.scale).add(this.v.set(0, 8 * this.scale, 0));
+    } else to.set(spot!.x, spot!.y, spot!.z);
+    if (kind === 'arrive') {
+      // Sized for where it lands (it may not have been on screen for a while).
+      this.scale = this.scaleFor(to.distanceTo(this.ctx.camera.position));
+      // From the sky over the near side of the roof, gliding down in a curve.
+      const cam = this.ctx.camera.position;
+      const side = this.v.set(cam.z - to.z, 0, to.x - cam.x).normalize();
+      if (Math.random() < 0.5) side.negate();
+      from.copy(to).addScaledVector(side, 6 * this.scale).add(this.v.set(0, 7 * this.scale, 0));
+      this.pos.copy(from);
+      this.appear = 0;
+    }
+    const s = this.scale;
+    const d = Math.hypot(to.x - from.x, to.z - from.z);
+    const flight: Flight = {
+      kind,
+      from,
+      to,
+      t: 0,
+      prep: kind === 'arrive' ? 0 : PREP,
+      dur: kind === 'leap' ? Math.min(1.8, 0.8 + d * 0.022) : kind === 'arrive' ? 1.3 : 1.1,
+      h: kind === 'leap' ? 1.2 * s + d * 0.18 : kind === 'arrive' ? 0.6 * s : 1.5 * s,
+      spot,
+    };
+    this.flight = flight;
+    if (d > 0.01) this.faceYaw = Math.atan2(-(to.z - from.z), to.x - from.x);
+    if (kind === 'arrive') this.yaw = this.faceYaw;
+    this.walkTo = null;
+    this.busy = flight.prep + flight.dur + 0.3;
+    this.model.pose(kind === 'arrive' ? 'fly' : 'stand');
+    this.el.classList.remove('hidden');
+  }
+
+  /** One frame of a flight; returns true when it has ended. */
+  private stepFlight(f: Flight, dt: number): boolean {
+    f.t += dt;
+    const m = this.model;
+    if (f.t < f.prep) {
+      // Crouch, wings springing open, eyes on the target.
+      m.set(CROUCH);
+      m.pitch = 0;
+      return false;
+    }
+    const t = Math.min(1, (f.t - f.prep) / f.dur);
+    if (m.posed !== 'fly') m.pose('fly');
+    const pos = this.pos;
+    const prevY = pos.y;
+    const px = pos.x;
+    const pz = pos.z;
+    if (f.kind === 'arrive') {
+      // A glide down: fast at first, settling softly.
+      const e = 1 - (1 - t) * (1 - t);
+      pos.lerpVectors(f.from, f.to, e);
+      pos.y += Math.sin(Math.PI * t) * f.h;
+    } else {
+      pos.lerpVectors(f.from, f.to, f.kind === 'leave' ? t * t : t);
+      pos.y += 4 * f.h * t * (1 - t);
+    }
+    if (f.kind === 'arrive') this.appear = Math.min(1, t / 0.18);
+    if (f.kind === 'leave') this.appear = Math.max(0, Math.min(1, (1 - t) / 0.3));
+    // Wingbeats: hard on the climb, a glide over the top, a flare before touching down.
+    AIR.flap = f.kind === 'arrive' ? (t < 0.75 ? 0.35 : 0.9) : t < 0.45 ? 1 : t < 0.72 ? 0.3 : 0.85;
+    AIR.stretch = t < 0.55 ? 1 : 0.15;
+    m.set(AIR);
+    // Nose along the path (gently).
+    if (dt > 0) {
+      const vy = (pos.y - prevY) / dt;
+      const vh = Math.hypot(pos.x - px, pos.z - pz) / dt;
+      m.pitch = Math.max(-0.55, Math.min(0.55, Math.atan2(vy, Math.max(vh, 0.5 * this.scale)) * 0.6));
+    }
+    if (t < 1) return false;
+    m.pitch = 0;
+    if (f.kind === 'leave') {
+      this.at = null;
+      this.appear = 0;
+      return true;
+    }
+    this.at = f.spot;
+    this.pos.copy(f.to);
+    m.set(FOLDING);
+    m.pose('sit');
+    m.squish(0.9);
+    this.folding = FOLD;
+    this.gap = rand(0.8, 1.6);
     return true;
   }
 
   // ── Acts ──
 
-  private face(dir: number): void {
-    this.side.style.scale = dir < 0 ? '-1 1' : '1 1';
-  }
-
   private setAct(act: Act, length = LENGTH[act] ?? 2): void {
-    this.el.classList.remove(`act-${this.act}`);
     this.act = act;
     this.actLeft = length;
-    if (act !== 'sit') this.el.classList.add(`act-${act}`);
-    this.el.classList.toggle('pose-side', act === 'walk' || act === 'loaf');
+    const m = this.model;
+    if (this.asleep && act !== 'stir') m.pose('sleep');
+    else m.pose(POSE_OF[act]);
+    if (act === 'twitchL') m.twitch(0);
+    if (act === 'twitchR') m.twitch(1);
+    if (act === 'flick') m.flickTail();
   }
 
   private endAct(): void {
-    this.el.classList.remove(`act-${this.act}`, 'pose-side', 'act-leap');
     this.act = 'sit';
     this.actLeft = 0;
-    this.wxTo = this.wx;
+    this.walkTo = null;
+    if (!this.flight) this.model.pose(this.asleep ? 'sleep' : 'sit');
   }
 
   /** The next thing to do. */
-  private choose(range: number): void {
+  private choose(): void {
     if (this.asleep) {
       this.setAct(pick(ASLEEP));
       this.gap = rand(3, 7);
       return;
     }
-    this.perform(pick(AWAKE), range);
+    this.perform(pick(AWAKE));
   }
 
   /** Does `next` now (scripts name one: `charm.act('groom')`). */
-  perform(next: Act | 'leap' | 'butterfly', range = this.range): void {
-    if (!this.at || this.leap) return;
+  perform(next: Act | 'leap' | 'butterfly'): void {
+    if (!this.at || this.flight) return;
     this.endAct();
-    if ((next === 'walk' || next === 'loaf') && range < 8) next = 'look';
+    const s = this.scale;
+    if ((next === 'walk' || next === 'loaf') && this.range < 0.5 * s) next = 'look';
     if (next === 'butterfly' && this.ctx.city.timeOfDay > 0.8) next = 'groom';
     if (next === 'leap') {
       if (!this.wander()) this.setAct('look');
@@ -513,35 +643,37 @@ export class Cat {
     }
     if (next === 'butterfly') return this.watchButterfly();
     if (next === 'walk') {
-      // Pad to another spot along the roof, side on.
-      let to = rand(-1, 1);
-      if (Math.abs(to - this.wx) < 0.5) to = this.wx > 0 ? rand(-1, -0.3) : rand(0.3, 1);
-      this.wxTo = to;
-      this.face(to > this.wx ? 1 : -1);
-      this.setAct('walk', Math.abs(to - this.wx) / WALK_SPEED + 0.1);
+      // Pad to another spot on the roof.
+      const r = this.range;
+      const at = this.at;
+      let x = at.x;
+      let z = at.z;
+      for (let i = 0; i < 6; i++) {
+        x = at.x + rand(-r, r);
+        z = at.z + rand(-r, r);
+        if (Math.hypot(x - this.pos.x, z - this.pos.z) > 0.9 * s) break;
+      }
+      this.walkTo = { x, z };
+      const d = Math.hypot(x - this.pos.x, z - this.pos.z);
+      this.setAct('walk', d / (WALK_SPEED * 1.2 * s) + 1.5);
       this.gap = rand(0.4, 1.2);
       return;
     }
-    if (next === 'loaf') this.face(Math.random() < 0.5 ? 1 : -1);
     this.setAct(next, next === 'loaf' ? rand(6, 10) : undefined);
     this.gap = rand(0.8, 2.6);
   }
 
   private watchButterfly(): void {
     this.clearButterfly();
-    const b = h('span', {
-      class: 'ch-bfly',
-      style: `--bf:${BUTTERFLIES[Math.floor(Math.random() * BUTTERFLIES.length)]}`,
-    });
-    b.innerHTML = BUTTERFLY_SVG;
-    b.classList.toggle('flip', Math.random() < 0.5);
-    this.inner.append(b);
+    const b = new Butterfly3D(BUTTERFLIES[Math.floor(Math.random() * BUTTERFLIES.length)]!);
+    this.holder.add(b.root);
     this.butterfly = b;
     this.setAct('watch');
     this.gap = 0;
     this.after = () => {
       this.setAct('pounce');
-      b.classList.add('away');
+      this.hop = 0.5;
+      b.leave();
       this.after = () => {
         this.clearButterfly();
         this.gap = rand(1, 2);
@@ -552,17 +684,17 @@ export class Cat {
   private after: (() => void) | null = null;
 
   private clearButterfly(): void {
-    this.butterfly?.remove();
+    this.butterfly?.root.removeFromParent();
     this.butterfly = null;
     if (this.act === 'watch' || this.act === 'pounce') this.after = null;
   }
 
   // ── Petting ──
 
-  /** Petting: hearts and a meow; a purr every fifth pet, a gift every tenth. Returns what it "said". */
+  /** Petting: hearts and a meow; a purr every fifth pet, a gift every tenth. */
   private pet(): void {
     const at = this.at;
-    if (!at || this.busy > 0 || this.leap) return;
+    if (!at || this.busy > 0 || this.flight) return;
     if (this.stray) {
       // Too shy to be touched: it darts off, and the module says what might win it over.
       this.onShy?.();
@@ -579,16 +711,16 @@ export class Cat {
     this.endAct();
     this.clearButterfly();
     this.after = null;
+    this.model.headAt(this.head);
     this.host.anchor(
       h('div', { class: 'ch-hearts' }, ...[0, 1, 2].map((i) => h('i', { style: `--i:${i}` }, icon('happy')))),
-      at.x,
-      at.y,
-      at.z,
+      this.head.x,
+      this.head.y + 0.3 * this.scale,
+      this.head.z,
       1.6,
     );
-    this.inner.classList.remove('squish');
-    void this.inner.offsetWidth;
-    this.inner.classList.add('squish');
+    this.model.squish(1);
+    this.model.beam(1.1);
     if (this.asleep) {
       ctx.bus.emit('juice', { sound: 'purr' });
       this.say(`${this.name} stretches, yawns, and goes back to sleep.`);
@@ -606,6 +738,7 @@ export class Cat {
         ctx.bus.emit('juice', { sound: 'coin' });
         this.say(`${this.name} found ◈${amount} under a bench and brought it to you!`, 'gift');
       } else this.say(`${this.name} brought you a leaf. It is a very good leaf.`, 'gift');
+      this.setAct('wings', 2.2);
       this.busy = 2.2;
     } else if (this.pets % 5 === 0) {
       ctx.bus.emit('juice', { sound: 'purr' });
@@ -617,7 +750,7 @@ export class Cat {
       this.say(`${this.name}: ${MEWS[this.pets % MEWS.length]}`);
       this.busy = 0.9;
       // Cats don't stay put: off to another roof once the hearts are up.
-      if (Math.random() < 0.5) setTimeout(() => this.at && !this.leap && this.wander(), 1000);
+      if (Math.random() < 0.5) setTimeout(() => this.at && !this.flight && this.wander(), 1000);
     }
     this.gap = rand(1, 2);
   }
@@ -631,11 +764,11 @@ export class Cat {
   }
 
   /**
-   * Stays with the steward: asleep, it only turns up again once it has been out of sight a while; awake, it drops
+   * Stays with the steward: asleep, it only turns up again once it has been out of sight a while; awake, it glides
    * in when out of sight and otherwise leaps roof by roof toward the middle of the screen.
    */
   private follow(vis: boolean, far: boolean): void {
-    if (far || this.leap || this.busy > 0 || this.hover || !this.at) return;
+    if (far || this.flight || this.busy > 0 || this.hover || !this.at) return;
     // A stray keeps its distance: it visits on its own schedule (`update`), never follows.
     if (this.stray) return;
     if (!vis) {
@@ -660,111 +793,202 @@ export class Cat {
 
   // ── Frame ──
 
-  /** Half the roof's width on screen (px), for walking. */
-  private roofRange(at: Spot, scale: number): number {
-    const r = Math.min(Building.w[at.eid] ?? 2, Building.d[at.eid] ?? 2) * 0.36;
-    let best = 0;
-    for (const [dx, dz] of [
-      [r, 0],
-      [0, r],
-    ] as const) {
-      this.ndc.set(at.x + dx, at.y, at.z + dz).project(this.ctx.camera);
-      const px = ((this.ndc.x + 1) * innerWidth) / 2;
-      best = Math.max(best, Math.abs(px - this.sx));
+  /** Hides the 3D cat while the charms are off or something else holds the screen (the module calls it). */
+  conceal(): void {
+    if (this.shown) {
+      this.holder.visible = false;
+      this.shown = false;
     }
-    return Math.max(0, Math.min(70, best - 10 * scale));
+  }
+
+  /** The roof's walkable half-extent round its centre (world units), for a cat of scale `s`. */
+  private roofRange(at: Spot, s: number): number {
+    const r = (Math.min(Building.w[at.eid] ?? 2, Building.d[at.eid] ?? 2) / 2) * 0.8;
+    return Math.max(0, r - 0.45 * s);
+  }
+
+  /** The world scale that draws the cat about `CAT_PX` tall at this distance (smaller far out, as the 2D cat). */
+  private scaleFor(dist: number): number {
+    const cam = this.ctx.camera;
+    const tanHalf = Math.tan(((cam.fov ?? 45) * Math.PI) / 360);
+    this.pxPerUnit = innerHeight / (2 * Math.max(1, dist) * tanHalf);
+    const px = CAT_PX * Math.min(1.25, Math.max(0.55, 70 / dist));
+    return Math.max(0.5, Math.min(10, px / (CAT_H * this.pxPerUnit)));
   }
 
   update(dt: number, night: boolean, pointer: { x: number; y: number }): void {
     const { ctx } = this;
+    const m = this.model;
     if (this.busy > 0) this.busy -= dt;
     if (night !== this.asleep) {
       this.asleep = night;
       this.el.classList.toggle('sleep', night);
-      this.endAct();
       this.clearButterfly();
       this.after = null;
+      this.endAct();
     }
     if (this.stray && this.away) {
-      if (this.at && !this.leap && this.busy <= 0 && !this.el.classList.contains('hop')) this.leave();
+      if (this.at && !this.flight && this.busy <= 0) this.leave();
       this.strayIn = rand(...STRAY_FIRST);
     } else if (this.stray) {
       // A stray visits (D-178): first a while after the island is founded, then now and then, for half a minute.
-      if (this.at && !this.leap) {
+      if (this.at && !this.flight) {
         if ((this.strayStay -= dt) <= 0 && !this.hover && !this.talking && this.busy <= 0) {
           this.leave();
           this.strayIn = rand(...STRAY_AWAY);
         }
-      } else if (!this.at && !this.leap && (this.strayIn -= dt) <= 0) {
+      } else if (!this.at && !this.flight && (this.strayIn -= dt) <= 0) {
         this.strayIn = 5;
         if (this.come()) this.strayStay = rand(...STRAY_STAY);
       }
-    } else if (!this.at && !this.leap && (this.findIn -= dt) <= 0) {
+    } else if (!this.at && !this.flight && (this.findIn -= dt) <= 0) {
       this.findIn = 3;
       this.wander();
     }
-    // Where it is: on a roof, or in the air between two.
-    let x: number, y: number, z: number;
-    const lp = this.leap;
-    if (lp) {
-      lp.t = Math.min(1, lp.t + dt / lp.dur);
-      const t = lp.t;
-      x = lp.from.x + (lp.to.x - lp.from.x) * t;
-      z = lp.from.z + (lp.to.z - lp.from.z) * t;
-      y = lp.from.y + (lp.to.y - lp.from.y) * t + 4 * lp.h * t * (1 - t);
-      if (t >= 1) {
-        this.leap = null;
-        this.el.classList.remove('act-leap', 'pose-side');
-        this.settle(lp.to, 'land');
-        this.gap = rand(0.8, 1.6);
-      }
-    } else if (this.at) ({ x, y, z } = this.at);
-    else {
+
+    // Where it is: on a roof, or in the air.
+    const f = this.flight;
+    if (f && this.stepFlight(f, dt)) this.flight = null;
+    if (!this.flight && !this.at) {
       this.el.classList.add('hidden');
+      this.conceal();
       return;
     }
-    const dist = this.v.set(x, y, z).distanceTo(ctx.camera.position);
-    this.ndc.set(x, y, z).project(ctx.camera);
-    const vis = dist < CAT_FAR && this.ndc.z < 1 && Math.abs(this.ndc.x) < 1.1 && Math.abs(this.ndc.y) < 1.1;
+    const pos = this.pos;
+    if (!this.flight && this.at) pos.y = this.at.y;
+    const cam = ctx.camera;
+    const dist = this.v.copy(pos).distanceTo(cam.position);
+    const target = this.scaleFor(dist);
+    // Ease the size (zooming), quicker on a big change; held during a flight so the arc stays the arc.
+    if (!this.flight) this.scale += (target - this.scale) * Math.min(1, dt * 5);
+    const s = this.scale;
+    _ndc.set(pos.x, pos.y + 0.4 * s, pos.z).project(cam);
+    const vis = dist < CAT_FAR && _ndc.z < 1 && Math.abs(_ndc.x) < 1.1 && Math.abs(_ndc.y) < 1.1;
     this.visible = vis;
-    this.el.classList.toggle('off', !vis);
-    const scale = Math.min(1.3, Math.max(0.5, 70 / dist));
-    if (vis) {
-      this.sx = ((this.ndc.x + 1) * innerWidth) / 2;
-      this.sy = ((1 - this.ndc.y) * innerHeight) / 2;
-      this.el.style.transform = `translate3d(${this.sx.toFixed(1)}px, ${this.sy.toFixed(1)}px, 0)`;
-      this.el.style.setProperty('--s', scale.toFixed(2));
-    }
+    this.sx = ((_ndc.x + 1) * innerWidth) / 2;
+    this.sy = ((1 - _ndc.y) * innerHeight) / 2;
+
     // The routine.
-    const range = this.at && vis && !lp ? this.roofRange(this.at, scale) : 0;
-    this.range = range;
-    if (!lp && this.at) {
-      if (this.act === 'walk') {
-        const step = WALK_SPEED * dt;
-        this.wx += Math.max(-step, Math.min(step, this.wxTo - this.wx));
-      }
+    this.range = this.at && !this.flight ? this.roofRange(this.at, s) : 0;
+    if (!this.flight && this.at) {
+      if (this.folding > 0 && (this.folding -= dt) <= 0) m.set(NONE);
+      if (this.act === 'walk' && this.walkTo) {
+        // Turn toward the spot and pad there, the legs matching the speed.
+        const dx = this.walkTo.x - pos.x;
+        const dz = this.walkTo.z - pos.z;
+        const d = Math.hypot(dx, dz);
+        this.faceYaw = Math.atan2(-dz, dx);
+        const err = Math.abs(wrap(this.faceYaw - this.yaw));
+        const speed = WALK_SPEED * 1.2 * s * Math.max(0, Math.cos(err));
+        const step = Math.min(d, speed * dt);
+        if (d > 0.01) {
+          pos.x += (dx / d) * step;
+          pos.z += (dz / d) * step;
+        }
+        m.set(this.stride(speed, err));
+        if (d < 0.05 * s) {
+          this.walkTo = null;
+          this.actLeft = 0.01;
+        }
+      } else if (this.folding <= 0) m.set(this.hover && !this.asleep ? HOVER : NONE);
       if (this.actLeft > 0 && (this.actLeft -= dt) <= 0) {
         this.endAct();
         const then = this.after;
         this.after = null;
         then?.();
-      } else if (this.actLeft <= 0 && this.busy <= 0 && !this.hover && vis && (this.gap -= dt) <= 0)
-        this.choose(range);
+      } else if (this.actLeft <= 0 && this.busy <= 0 && !this.hover && vis && (this.gap -= dt) <= 0) this.choose();
       // Following the steward (D-177): off screen, or drifted from the middle of it.
       if ((this.followIn -= dt) <= 0) {
         this.followIn = this.chasing ? 0.25 : 0.8;
         this.follow(vis, dist >= CAT_FAR);
       }
+      // Facing: seated, it turns three-quarters toward you (cats like to keep an eye on their person).
+      if (this.act !== 'walk' && !this.asleep && this.act !== 'stretch') {
+        const toCam = Math.atan2(-(cam.position.z - pos.z), cam.position.x - pos.x);
+        const a = wrap(toCam - this.faceYaw);
+        if (Math.abs(a) > 1.2) this.faceYaw = toCam - Math.sign(a) * 0.65;
+      }
     }
     this.offFor = vis ? 0 : this.offFor + dt;
-    const tx = `${(this.wx * range).toFixed(1)}px 0`;
-    if (tx !== this.lastTx) {
-      this.lastTx = tx;
-      this.inner.style.translate = tx;
-      this.el.style.setProperty('--wxpx', `${(this.wx * range).toFixed(1)}px`);
+    // Turning: quick while walking or flying, an unhurried shuffle while seated.
+    const turn = this.act === 'walk' || this.flight ? 5 : 1.8;
+    const dy = wrap(this.faceYaw - this.yaw);
+    this.yaw += Math.sign(dy) * Math.min(Math.abs(dy), turn * dt);
+    if (!this.flight && this.act !== 'walk' && Math.abs(dy) > 0.15 && !this.asleep && this.folding <= 0)
+      m.set(this.stride(0.25 * s, 0));
+
+    // A pounce's little hop toward the butterfly.
+    let hopY = 0;
+    if (this.hop > 0) {
+      this.hop = Math.max(0, this.hop - dt);
+      const k = 1 - this.hop / 0.5;
+      hopY = Math.sin(Math.PI * k) * 0.35 * s;
+    }
+
+    // The butterfly flutters by its head (in the cat's frame, so it rides with it), and the cat watches it.
+    const bf = this.butterfly;
+    if (bf) {
+      bf.update(dt, this.bfAt);
+      bf.root.position.copy(this.bfAt);
+      if (bf.gone) this.clearButterfly();
+    }
+
+    // Eyes and head on the pointer when it comes near (and on the butterfly while there is one).
+    let lw = 0;
+    if (bf) {
+      m.lookAt(Math.atan2(-this.bfAt.z, this.bfAt.x - 0.5) * 0.9, Math.atan2(this.bfAt.y - 0.65, 0.4));
+      lw = 1;
+    } else if (vis && !this.asleep && !this.flight) {
+      const ddx = pointer.x - this.sx;
+      const ddy = pointer.y - this.sy;
+      if (Math.hypot(ddx, ddy) < 280 || this.hover) {
+        // A point down the pointer's ray, halfway to the cat: it looks at you, toward where the pointer is.
+        _ray.set((pointer.x / innerWidth) * 2 - 1, 1 - (pointer.y / innerHeight) * 2, 0.5).unproject(cam).sub(cam.position);
+        _ray.normalize().multiplyScalar(dist * 0.55).add(cam.position);
+        this.head.set(pos.x, pos.y + 0.65 * s, pos.z);
+        const lx = _ray.x - this.head.x;
+        const lz = _ray.z - this.head.z;
+        const yawL = wrap(Math.atan2(-lz, lx) - this.yaw);
+        const pitchL = Math.atan2(_ray.y - this.head.y, Math.hypot(lx, lz));
+        m.lookAt(Math.max(-1.3, Math.min(1.3, yawL)), Math.max(-0.5, Math.min(0.6, pitchL)));
+        lw = 1;
+      }
+    }
+    this.lookW += (lw - this.lookW) * Math.min(1, dt * 6);
+    m.lookWeight = this.lookW;
+
+    // Appear / vanish.
+    if (!this.flight) this.appear = Math.min(1, this.appear + dt * 5);
+
+    // Place and pose the 3D cat.
+    const show = vis && this.appear > 0.001;
+    if (show !== this.shown) {
+      this.holder.visible = show;
+      this.shown = show;
+    }
+    if (show) {
+      this.holder.position.set(pos.x, pos.y + hopY, pos.z);
+      this.holder.rotation.y = this.yaw;
+      this.holder.scale.setScalar(s * smooth(this.appear));
+      m.update(dt);
+    }
+
+    // The button over it: the pointer's target, and the bubble's anchor.
+    this.el.classList.toggle('off', !vis);
+    if (vis) {
+      const w = Math.max(28, 1.3 * s * this.pxPerUnit + 12);
+      const hh = Math.max(26, 0.95 * s * this.pxPerUnit + 10);
+      const box = `${this.sx.toFixed(0)}|${this.sy.toFixed(0)}|${w.toFixed(0)}|${hh.toFixed(0)}`;
+      if (box !== this.lastBox) {
+        this.lastBox = box;
+        const st = this.el.style;
+        st.transform = `translate3d(${this.sx.toFixed(0)}px, ${this.sy.toFixed(0)}px, 0)`;
+        st.width = `${w.toFixed(0)}px`;
+        st.height = `${hh.toFixed(0)}px`;
+      }
     }
     // The bubble: waits for the cat to be in view, then counts down.
-    if (this.pendingTalk && vis && !lp) {
+    if (this.pendingTalk && vis && !this.flight && this.at) {
       const show = this.pendingTalk;
       this.pendingTalk = null;
       show();
@@ -773,28 +997,19 @@ export class Cat {
     // Keep the bubble on screen near an edge (its tail still points at the cat).
     if (this.talkLeft > 0 && vis) {
       const half = Math.min(125, innerWidth / 2 - 8);
-      const cx = this.sx + this.wx * range;
-      const bx = Math.round(Math.min(innerWidth - 8 - half, Math.max(8 + half, cx)) - cx);
+      const bx = Math.round(Math.min(innerWidth - 8 - half, Math.max(8 + half, this.sx)) - this.sx);
       if (bx !== this.bx) {
         this.bx = bx;
         this.el.style.setProperty('--bx', `${bx}px`);
       }
     }
-    // Eyes on the pointer when it is near (and a little head turn).
-    if (vis && !night) {
-      const cx = this.sx + this.wx * range;
-      const cy = this.sy - 22 * scale;
-      const dx = pointer.x - cx;
-      const dy = pointer.y - cy;
-      const d = Math.hypot(dx, dy);
-      const k = d < 280 && d > 1 ? 1 : 0;
-      const look = `${((k * dx) / Math.max(d, 1)).toFixed(2)}|${((k * dy) / Math.max(d, 1)).toFixed(2)}`;
-      if (look !== this.look) {
-        this.look = look;
-        const [lx, ly] = look.split('|').map(Number) as [number, number];
-        this.el.style.setProperty('--lx', String(lx));
-        this.el.style.setProperty('--ly', String(ly));
-      }
-    }
+  }
+
+  /** A walk's overrides: its stride rate for `speed` (world units / s); turning in place takes small steps. */
+  private strideOver: Partial<Targets> = { stride: 0 };
+  private stride(speed: number, err: number): Partial<Targets> {
+    const s = this.scale;
+    this.strideOver.stride = Math.max(err > 0.4 ? 1.1 : 0, speed / (STRIDE * s));
+    return this.strideOver;
   }
 }

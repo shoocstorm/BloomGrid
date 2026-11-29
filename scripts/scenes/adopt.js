@@ -17,9 +17,9 @@
   g.services.get('charm').wander();
   await wait(1200);
   if (window.STRAY) {
-    document.querySelector('.ch-cat .ch-cat-in')?.click();
+    document.querySelector('.ch-cat')?.click();
     await wait(700);
-    const r = document.querySelector('.ch-cat-in')?.getBoundingClientRect();
+    const r = document.querySelector('.ch-cat')?.getBoundingClientRect();
     return { stray: !!document.querySelector('.ch-cat.stray'), talk: document.querySelector('.ch-talk:not(.hidden)')?.innerText, rect: r && [r.left, r.top].map(Math.round) };
   }
   // As finishing "Befriend the stray" does: unlock first, so the cat is the steward's after the film.

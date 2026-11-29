@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Mesh, Vector3 } from 'three/webgpu';
+import { Mesh, SkinnedMesh, Vector3 } from 'three/webgpu';
 import { ease, orbit, shotAt, type Shot } from '@/modules/moments/shots';
 import { LOOKS, mixLook } from '@/render/stageUniforms';
 import { Cat3D } from '@/modules/charm/cat3d';
@@ -77,10 +77,11 @@ describe('the 3D cat', () => {
         verts += o.geometry.attributes.position!.count;
       }
     });
-    // About fifty small meshes (whiskers, catchlights, a mouth): a film actor, never drawn in the city.
-    expect(meshes).toBeLessThanOrEqual(60);
-    expect(verts).toBeLessThan(20_000);
-    for (const p of ['creep', 'freeze', 'tiptoe', 'leap', 'land', 'proud', 'trust'] as const) {
+    // One skinned mesh per material (D-248): detail costs vertices, not draw calls.
+    expect(meshes).toBeLessThanOrEqual(14);
+    expect(verts).toBeLessThan(60_000);
+    const poses = ['creep', 'freeze', 'tiptoe', 'leap', 'land', 'proud', 'trust', 'sit', 'look', 'groom', 'yawn', 'stretch', 'walk', 'loaf', 'watch', 'pounce', 'sleep', 'wings', 'fly'] as const;
+    for (const p of poses) {
       cat.pose(p);
       cat.blink(0.2, 0.1);
       for (let i = 0; i < 30; i++) cat.update(1 / 30);
@@ -90,19 +91,41 @@ describe('the 3D cat', () => {
     cat.root.traverse((o) => expect(Number.isFinite(o.rotation.z + o.scale.y + o.position.y)).toBe(true));
   });
 
-  it('stands its paws on the ground when idle', () => {
+  it('draws fewer meshes in the city (no sub-pixel whiskers or catchlights)', () => {
+    const count = (c: Cat3D) => {
+      let n = 0;
+      c.root.traverse((o) => (n += o instanceof Mesh ? 1 : 0));
+      return n;
+    };
+    expect(count(new Cat3D({ city: true }))).toBeLessThan(count(new Cat3D()));
+  });
+
+  /** The lowest skinned vertex (world y) after `secs` in `pose`. */
+  const lowest = (pose: Parameters<Cat3D['pose']>[0], secs = 2) => {
     const cat = new Cat3D();
-    cat.pose('proud');
-    for (let i = 0; i < 60; i++) cat.update(1 / 30);
+    cat.pose(pose);
+    for (let i = 0; i < secs * 30; i++) cat.update(1 / 30);
     cat.root.updateMatrixWorld(true);
     let low = Infinity;
     const v = new Vector3();
     cat.root.traverse((o) => {
-      if (!(o instanceof Mesh)) return;
+      if (!(o instanceof SkinnedMesh) || !o.visible) return;
       const p = o.geometry.attributes.position!;
-      for (let i = 0; i < p.count; i += 7) low = Math.min(low, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y);
+      for (let i = 0; i < p.count; i += 5) {
+        v.fromBufferAttribute(p, i);
+        o.applyBoneTransform(i, v);
+        low = Math.min(low, v.applyMatrix4(o.matrixWorld).y);
+      }
     });
-    expect(Math.abs(low)).toBeLessThan(0.05);
+    return low;
+  };
+
+  it('stands its paws on the ground (IK) when standing, sitting and walking', () => {
+    for (const p of ['proud', 'stand', 'sit', 'walk'] as const) expect(Math.abs(lowest(p)), p).toBeLessThan(0.05);
+  });
+
+  it('lifts off the ground in no pose it holds on a roof (nothing sinks through)', () => {
+    for (const p of ['loaf', 'sleep', 'groom', 'stretch'] as const) expect(lowest(p), p).toBeGreaterThan(-0.06);
   });
 
   it('repaints a coat without rebuilding', () => {

@@ -1,28 +1,29 @@
+import { Group } from 'three/webgpu';
 import type { GameContext } from '@/game/context';
-import { h } from '@/ui/dom';
-import { CAT_NAMES, CAT_SIDE_SVG, CAT_SVG, COATS } from './art';
+import { CAT_NAMES, COATS } from './art';
+import { Cat3D, type CatPose } from './cat3d';
+import { STRAY } from './cat';
 
-/** The stray's shadow coat, as the city paints it before adoption. */
-const STRAY = { fur: '#3a3f4a', belly: '#4b515d', mark: '#3a3f4a', eye: '#ffd75e' };
 const COAT_NAMES: Record<string, string> = { ginger: 'Ginger', grey: 'Grey', tux: 'Tuxedo', cream: 'Cream', calico: 'Calico' };
 
-/** Acts the exhibit cycles through (its own classes on the city's rig), with a label and a length in seconds. */
-const ACTS: [string, string, number][] = [
-  ['', 'Sit', 2.4],
-  ['act-look', 'Look', 2.8],
-  ['act-groom', 'Groom', 3.4],
-  ['act-yawn', 'Yawn', 1.9],
-  ['act-stretch', 'Stretch', 2.1],
-  ['act-twitchL', 'Ear twitch', 1.2],
-  ['act-loaf', 'Loaf', 3],
-  ['act-watch', 'Watch', 2.6],
-  ['pose-side act-walk', 'Walk', 3],
-  ['act-pounce', 'Pounce', 1.2],
+/** Acts the exhibit cycles through, with a length in seconds (`fly` lifts it off the floor, wings beating). */
+const ACTS: [CatPose, number][] = [
+  ['sit', 2.4],
+  ['look', 3.2],
+  ['groom', 3.4],
+  ['yawn', 2.2],
+  ['wings', 2.6],
+  ['stretch', 2.1],
+  ['walk', 3],
+  ['loaf', 3],
+  ['fly', 3.2],
+  ['watch', 2.4],
+  ['sleep', 3.6],
 ];
 
 /**
- * The island's cat in the model gallery (D-183): the city's own rigged SVG drawn large on a little stage, cycling
- * its acts (or holding one picked below it); the levels are its coats, and the stray's shadow. A click on it mews.
+ * The island's cat in the model gallery (D-183, 3D since D-248): the city's own winged cat on the stage, cycling its
+ * acts; the levels are its coats, and the stray's shadow.
  */
 export function addCatExhibit(ctx: GameContext): void {
   ctx.services.tryGet('gallery')?.add({
@@ -30,50 +31,43 @@ export function addCatExhibit(ctx: GameContext): void {
     name: 'The island cat',
     group: 'Charms',
     blurb:
-      'Every growing island has a shy stray on its rooftops. Befriend it (Build → Goals) and it becomes yours: it follows you across the roofs, talks, warns you of trouble, loves a pet and brings the odd gift.',
+      'Every growing island has a shy stray on its rooftops. Befriend it (Build → Goals) and it becomes yours: it follows you across the roofs, opening its little wings to glide from one to the next, talks, warns you of trouble, loves a pet and brings the odd gift.',
     facts: [
       ['Names', `${CAT_NAMES.length}, one per island`],
       ['Coats', `${COATS.length}, one per island`],
       ['Acts', `${ACTS.length} here, more on the roofs`],
+      ['Wings', 'Open on their own for every leap'],
       ['Earned by', 'Befriend the stray'],
     ],
     levels: [...COATS.map((c) => COAT_NAMES[c.id] ?? c.id), 'Stray'],
-    panel: (level) => catPanel(ctx, level),
+    build: (level) => {
+      const coat = COATS[level];
+      const cat = new Cat3D();
+      if (coat) cat.paintCoat(coat);
+      else cat.paint(STRAY, 1.6);
+      cat.collared = !!coat;
+      cat.root.rotation.y = -0.6;
+      const holder = new Group();
+      holder.add(cat.root);
+      let i = 0;
+      let left = ACTS[0]![1];
+      cat.pose(ACTS[0]![0]);
+      return {
+        object: holder,
+        update: (_t, dt) => {
+          if ((left -= dt) <= 0) {
+            i = (i + 1) % ACTS.length;
+            left = ACTS[i]![1];
+            cat.pose(ACTS[i]![0]);
+            if (ACTS[i]![0] === 'sit') cat.meow();
+          }
+          // Flying: up off the floor and back down as the act ends.
+          const fly = ACTS[i]![0] === 'fly';
+          const goal = fly ? 0.25 + Math.sin(left * 3) * 0.03 : 0;
+          cat.root.position.y += (goal - cat.root.position.y) * Math.min(1, dt * 4);
+          cat.update(dt);
+        },
+      };
+    },
   });
-}
-
-function catPanel(ctx: GameContext, level: number): HTMLElement {
-  const coat = COATS[level] ?? STRAY;
-  const front = h('span', { class: 'ch-cat-in' });
-  front.innerHTML = CAT_SVG;
-  const side = h('span', { class: 'ch-side' });
-  side.innerHTML = CAT_SIDE_SVG;
-  front.append(side);
-  const cat = h('div', { class: `ch-cat${coat === STRAY ? ' stray' : ''}` }, front);
-  cat.style.setProperty('--fur', coat.fur);
-  cat.style.setProperty('--belly', coat.belly);
-  cat.style.setProperty('--mark', coat.mark);
-  cat.style.setProperty('--eye', coat.eye ?? '#1f2a24');
-
-  let i = 0;
-  let held = -1;
-  let timer = 0;
-  const buttons = ACTS.map(([, label], k) =>
-    h('button', { onClick: () => (held === k ? ((held = -1), play(0)) : ((held = k), play(k))) }, label),
-  );
-  const play = (k: number) => {
-    i = k;
-    cat.className = `ch-cat${coat === STRAY ? ' stray' : ''} ${ACTS[k]![0]}`.trim();
-    buttons.forEach((b, n) => b.classList.toggle('on', n === k));
-    clearTimeout(timer);
-    // The exhibit's own loop: it stops once the gallery has moved on.
-    timer = window.setTimeout(() => {
-      if (!el.isConnected) return;
-      play(held >= 0 ? held : (i + 1) % ACTS.length);
-    }, ACTS[k]![2] * 1000);
-  };
-  cat.addEventListener('click', () => ctx.bus.emit('juice', { sound: 'meow' }));
-  const el = h('div', { class: 'gx-cat' }, h('div', { class: 'gx-cat-stage' }, cat), h('div', { class: 'gx-acts' }, ...buttons));
-  requestAnimationFrame(() => play(0));
-  return el;
 }

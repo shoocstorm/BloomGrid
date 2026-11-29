@@ -22,17 +22,18 @@ import './charm.css';
 /**
  * Little charms (D-175): small, harmless things that make the island feel lived in and reward a curious click.
  *
- * - **The island's cat** (`cat.ts`): each island has one (its name and coat follow the island's seed). It lives on
- *   the rooftops with a routine of its own (D-176): looks about, grooms, yawns, pads along the roof, loafs, chases
- *   butterflies and leaps from roof to roof; its eyes follow the pointer. A click pets it; every fifth pet it purrs,
+ * - **The island's cat** (`cat.ts`): each island has one (its name and coat follow the island's seed). A little
+ *   winged 3D cat (`cat3d.ts`, D-248) on the rooftops with a routine of its own (D-176): looks about, grooms, yawns,
+ *   pads about the roof, loafs, chases butterflies and leaps from roof to roof on wings that open for each jump; its
+ *   head follows the pointer. A click pets it; every fifth pet it purrs,
  *   every tenth it brings a small gift (a resident's tip, paid by the sim's `collectTip`). It sleeps at night.
  *   Pets are counted per viewer and island (`localStorage`).
  * - **Paper planes**: every few minutes of running time a paper plane drifts across the screen; catch it to unfold
  *   a note from a resident (`notes.ts`), sometimes with a few credits folded inside. Missed planes just fly on.
  * - **Sleepy homes**: at night a "z z Z" floats from a home in view now and then.
  *
- * Cosmetic and DOM-only like the juice (transform / opacity keyframes, gentle motion); world-anchored pieces are
- * re-projected each frame (a handful at most). Off with Settings → Display → Little charms.
+ * Cosmetic: the cat is a small render-only mesh in the scene (no shadow, nothing saved but pets); the rest is DOM
+ * like the juice (transform / opacity keyframes, gentle motion), world-anchored pieces re-projected each frame. Off with Settings → Display → Little charms.
  */
 declare module '@/core/Services' {
   interface GameServices {
@@ -523,8 +524,14 @@ class Charm {
     const live = this.live;
     this.world.classList.toggle('hidden', !live);
     this.top.classList.toggle('hidden', !live);
-    if (!live) return;
     const { ctx } = this;
+    // The cat is in the 3D city (D-248): it leaves the frame with the HUD, and for the tour, clean view and the
+    // time-lapse (they show the city, not its pet).
+    const body = document.body.classList;
+    if (!live || body.contains('touring') || body.contains('clean-view') || ctx.services.tryGet('timelapse')?.playing) {
+      this.cat.conceal();
+      if (!live) return;
+    }
     const running = ctx.engine.speed > 0;
     const run = running ? dt * Math.min(2, ctx.engine.speed) : 0;
     const night = isNight(ctx.city.timeOfDay);
@@ -540,7 +547,8 @@ class Charm {
       if (this.filming || projectStatus(ctx.city, 'cat') !== 'blocked') this.strayCity = ctx.city;
     }
     this.cat.away = stray && !this.filming && this.strayCity !== ctx.city;
-    this.cat.update(dt, night, this.pointer);
+    const hide = body.contains('touring') || body.contains('clean-view') || !!ctx.services.tryGet('timelapse')?.playing;
+    if (!hide) this.cat.update(dt, night, this.pointer);
     this.voice(dt, run);
     // Floating hearts, words and z's.
     for (const a of this.fx) a.left -= dt;

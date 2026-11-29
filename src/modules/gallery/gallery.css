@@ -464,69 +464,6 @@ body.gallery-open #hud {
   }
 }
 
-/* The cat on its own little stage, rigged as in the city, cycling its acts. */
-.gx-cat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.gx-cat-stage {
-  position: relative;
-  width: min(360px, 60vmin);
-  aspect-ratio: 1.2;
-  border-radius: var(--r-lg, 14px);
-  background: radial-gradient(ellipse at 50% 100%, rgba(95, 242, 218, 0.16), transparent 62%);
-}
-.gx-cat-stage::after {
-  /* Its shadow on the floor. */
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 14%;
-  width: 46%;
-  height: 7%;
-  translate: -50% 50%;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.35);
-  filter: blur(4px);
-}
-.gx-cat-stage .ch-cat {
-  position: absolute;
-  left: 50%;
-  bottom: 14%;
-  z-index: 1;
-  cursor: var(--cur-pointer, pointer);
-}
-.gx-cat-stage .ch-cat-in {
-  --s: 6.4;
-  /* No finger padding here: scaled with the cat it would lift it off its shadow. */
-  padding: 0;
-  margin: 0;
-  top: -34px;
-}
-.gx-acts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 5px;
-  max-width: 420px;
-}
-.gx-acts button {
-  padding: 4px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--bg-strong);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: var(--cur-pointer, pointer);
-}
-.gx-acts button.on,
-.gx-acts button:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 /* A cutscene's poster: play it from here. */
 .gx-film {
   position: relative;
