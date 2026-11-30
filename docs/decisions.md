@@ -4717,3 +4717,77 @@ founding city, High): sea-region flicker 0.001–0.000 % at 140/260 (calmer than
 within noise. Rejected: chop in the mesh (needs ≤ 4-unit cells, ~1 M vertices, for detail the normals carry
 anyway); storm-scaled wave *speed* (ramping ω snaps the phase mid-storm); waves on the far sea damped by the
 clamped depth texture edge (a visible ring where the sea stops moving outside the map).
+
+## D-261 — The sky follows the sea: one shared sky with a cloud deck, stars and a moon (2026-11-30)
+
+After D-260 the sea mirrored a sky richer than the dome itself, which was a bare two-colour gradient with a sun
+blob; its stars were `hash(floor(dir·260)·(1,57,113))`, whose linear seed collides along lines, so they drew as
+vertical streaks of square specks. The cumulus shrank each puff round its own centre at the drift wrap and round
+the view, scattering clouds into pebbles, and at night they turned into dark blots against a bright moonlit sky.
+`render/sky.ts` is now the one sky for the dome (`skyDome`), the sea's reflection (`skyReflection`) and the cumulus
+(`skyGradient`, `skyLight`), so all three agree:
+
+- **Gradient**: the keyed Bloom / Natural gradients as before, plus a sunset belt toward the sun and the Belt of
+  Venus over the blue of Earth's shadow opposite it at dusk and dawn (both weighted by a low sun).
+- **High cloud deck**: a plane projected onto the dome (`dir.xz / (dir.y + 0.11)`), streaked along the wind and
+  domain-warped fBm with a patchy coverage field, drifting east with the cumulus on `U.clock`. Each octave fades to
+  its mean by pixel footprint (D-064), so the horizon and the wave-bent reflection never sparkle. Lit with one
+  coarser density tap toward the light (Beer, in place of a light march), a dual Henyey–Greenstein phase in artist
+  units (silver linings toward the sun) and a low-sun underglow (gold sunrise, rose afterglow after sunset). Storms
+  thicken it to a slate sheet, darker where the tap says it is thick; lightning lights it.
+- **Sun and moon**: antialiased limb-darkened discs (`fwidth` of the view direction), hidden by cloud; the sun keeps
+  a tight corona for the bloom. New `U.moonDir` (set by the atmosphere: opposite the sun, at least 0.35 up, as the
+  night light already was) places a moon with soft maria and a halo. D-260 assumed `U.sunDir` pointed at the moon at
+  night; it never did (the atmosphere flips its own copy after writing the uniform), so the sea's moon path never
+  showed. `skyLight()` now switches sun → moon at twilight with a fade round the switch, and the sea's glint uses it.
+- **Stars**: jittered points in 3D cells seeded by `mx_cell_noise_vec3`, measured as angular distance; a star wider
+  than a pixel draws as a disc, a smaller one spreads the same energy over a pixel (no shimmer, no loss). Subtle
+  twinkle on `U.clock`, warm/cool tints, a faint dusty Milky Way with more stars inside it; dimmed under cloud.
+- **Sea**: the reflected ray samples `skyReflection` (gradient, halo and a three-octave deck without the light tap),
+  so the sea blushes and carries cloud where the sky does.
+- **Cumulus** (`scenery/Clouds.ts`): each cloud scales as a whole round its centre; cauliflower lumps from a 3D-noise
+  bent normal (≈8- and 4-unit features, never sub-pixel); flat grey bases and bright crowns; puffs on the far side
+  from the light sit in the cloud's shadow; a silver-lining rim when backlit; a low sun gilds the undersides;
+  grazing faces take a little of the sky behind them for a softer outline (narrow: a wide blend read as a glassy rim
+  against the deck); night clouds sit a touch brighter than the night sky, lit by the moon.
+- **Draw order**: the dome drew first (`renderOrder −1`), so its shader ran on every pixel and was then painted over
+  by the city. It now draws after the opaques (`renderOrder 1000`; depth-tested, still writes no depth, so TAA, fog
+  and velocity see the same far depth) and before the transparents (the sea blends over it), shading only the sky
+  that shows. Safe because every other `depthWrite: false` material is transparent and nothing opaque lies beyond
+  the dome (the neighbour islands stand ≈480 out, inside the 800 / 1800 radii).
+
+Measured (headless, founding city, High): whole-scene flicker day 0.040 / 0.132 / 0.035 / 0.021 / 0.037 % and night
+0.002 / 0.195 / 0.011 / 0.007 / 0.014 % at 20 / 35 / 70 / 140 / 260; the 35 spike is run-to-run noise (0.013 % on a
+night re-run, 0.259 % by day with sky and clouds hidden). GPU on the sky-filled horizon view against the parent
+commit in a worktree, four alternating runs: best runs equal (0.91 vs 0.93 ms), medians within the headless swing
+(baseline 1.07–3.84, now 1.43–6.40 ms). WebGPU and WebGL render alike. Check with `scripts/scenes/sky.js`
+(`VIEW` = horizon / city / up / away / moon; `TIME`, `NIGHT`, `STORM`, `CLOCK`). Rejected: a raymarched volumetric
+deck (a full-screen march for a layer that reads as a plane from every camera this game has); transparent cumulus
+with alpha edges (sorting between puffs and the bloom MRT rule, D-236); a dithered edge (sparkles without TAA on Low).
+
+## D-262 — Volumetric cumulus (2026-11-30)
+
+The cumulus were clusters of opaque icosphere puffs; even with D-261's lumpy normals and silver linings they read
+as cartoon balloons. `scenery/Clouds.ts` now raymarches each cloud: one box per cloud (64 in one draw call, back
+faces drawn so the camera may sit inside, transparent, blending its own alpha into the bloom target, D-236), drift,
+parting round the view, wrap and coverage fades as before. Density: six seeded lobes per cloud in units of its half
+height H, spread along the wind (tallest mid-cloud), smooth-unioned into a cumulus with turrets, cut flat at the
+base; abs-noise billows (cauliflower) strongest at the crown, finer billows and eroded wisps lower down, all in units
+of H so small and big clouds carry the same detail. Light: one cheap density tap 0.55 H toward the light (Beer with a
+multiple-scattering floor), a powder term on the direct light, a dual Henyey–Greenstein phase (silver linings),
+sky light from above and the sea's bounce from below, integrated energy-conserving per step; aerial perspective
+melts distant clouds into `skyGradient`. Storms grey and thicken them, lightning lights them; night clouds are
+moonlit.
+
+Cost control: the lobes' smooth union is a distance bound, so the march leaps through the empty box by it (noise
+lifts the surface at most ≈ 0.38 H, `SKIP` = 0.42) and takes fixed 0.15 H steps only near the cloud, at most 26
+iterations, stopping once opaque; the jitter rides TAA's frame counter (still without TAA). The boxes are sorted
+back to front on the CPU (index buffer rewritten only when the order changes, ≤ 4 Hz, on real time so it still
+sorts while the clock is paused). Measured, same page with the clouds shown and hidden, seven alternations
+(headless, High): typical city view median 6.06 vs 5.85 ms GPU (within noise), worst case (a low view with two
+big clouds over much of the screen) 3.29 vs 1.89 ms. Before leaping and the single tap the worst case was
++2.7 ms (four alternations). Flicker at 70 / 140 / 260 within the run-to-run band with and without clouds; blink 0.473 % (D-260:
+0.478 %). WebGPU and WebGL render alike. Rejected: displaced high-poly puffs (still hard silhouettes), alpha
+billboards (no parallax or self-shadow), a light march of several taps (with leaping, two taps measured ≈ +0.3 ms
+more in the worst case than one weighted tap, which reproduces the look). A lower step count on the Low preset is the next lever if the worst case matters on
+weak GPUs.

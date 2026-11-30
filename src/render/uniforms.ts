@@ -14,6 +14,8 @@ export const U = {
   grid: uniform(0),
   wind: uniform(1),
   sunDir: uniform(new Vector3(0.4, 0.8, 0.3)),
+  /** Toward the moon: opposite the sun, held at least 0.35 up (as the atmosphere lights the night; D-261). */
+  moonDir: uniform(new Vector3(-0.4, 0.6, -0.3)),
   zenith: uniform(new Color(0x5fb0ff)),
   horizon: uniform(new Color(0xcfeaff)),
   sunColor: uniform(new Color(0xfff2d6)),

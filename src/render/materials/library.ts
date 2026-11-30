@@ -48,6 +48,7 @@ import {
 } from 'three/tsl';
 import { U } from '../uniforms';
 import { cloudShade } from '@/render/grade';
+import { skyDome } from '@/render/sky';
 import { activityGlow, bloomAt, overlayDim, withOverlay } from './overlay';
 import { is, styleData } from './styles';
 import { CODE_LINES, DISPLAY_FRAMES, DISPLAY_RECTS, displayAtlas } from './display';
@@ -1004,22 +1005,8 @@ export function initMaterials(): void {
 
   define('sky', () => {
     const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
-    const dir = positionLocal.normalize();
-    const up = max(dir.y, 0);
-    const base = mix(U.horizon, U.zenith, up.pow(0.55));
-    const sd = max(dir.dot(U.sunDir), 0);
-    const sun = sd.pow(900).mul(6).add(sd.pow(12).mul(0.35));
-    const cell = floor(dir.mul(260));
-    const stars = step(0.9975, hash(cell.dot(vec3(1, 57, 113)))).mul(U.night).mul(smoothstep(0.0, 0.25, dir.y));
-    const bloomSky = base.add(U.sunColor.mul(sun).mul(float(1).sub(U.night.mul(0.9)))).add(vec3(stars));
-    // Natural sky (D-243): a deeper zenith over a bright, hazy band at the horizon (more air to look through), a small
-    // hot sun disc in a wide forward-scattering halo, a hazy floor below the horizon and fewer, fainter stars.
-    const below = smoothstep(0.0, -0.2, dir.y);
-    const air = mix(U.horizon, U.zenith, up.pow(0.42)).mul(mix(float(0.94), float(1.06), float(1).sub(up).pow(6)));
-    const haze = mix(air, U.horizon.mul(0.82), below);
-    const disc = sd.pow(3000).mul(14).add(sd.pow(60).mul(0.45)).add(sd.pow(6).mul(0.18).mul(float(1).sub(up)));
-    const naturalSky = haze.add(U.sunColor.mul(disc).mul(float(1).sub(U.night.mul(0.92)))).add(vec3(stars.mul(0.55)));
-    m.colorNode = mix(bloomSky, naturalSky, U.realism);
+    // Gradient, sun, moon, stars and the high cloud deck, shared with the sea and the cumulus (D-261).
+    m.colorNode = skyDome(positionLocal.normalize());
     return m;
   });
 }

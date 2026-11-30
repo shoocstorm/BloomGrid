@@ -29,6 +29,7 @@ import {
 } from 'three/tsl';
 import type { Grid } from '@/sim/Grid';
 import { U } from '@/render/uniforms';
+import { skyLight, skyReflection } from '@/render/sky';
 
 /**
  * Stylised water: depth-tinted from a baked terrain-height texture (so the surface can rise for
@@ -208,16 +209,12 @@ export function createWater(grid: Grid): Mesh {
     .mul(smoothstep(-0.3, 0.4, ripple2))
     .mul(smoothstep(1.2, 0.4, px));
   const white = foam.mul(0.8).add(caps.mul(0.45)).add(wash.mul(0.55)).min(float(1));
-  // Sky reflection: the reflected ray samples the sky dome's own gradient (horizon → zenith by
-  // elevation) with a forward-scatter halo round the sun — dusk seas blush where the sky does.
+  // Sky reflection: the reflected ray samples the same sky as the dome (D-261): gradient, sunset belt,
+  // sun halo and the high cloud deck — dusk seas blush where the sky does, and clouds drift across the sea.
   const rv = reflect(view.negate(), n);
-  const rElev = max(rv.y, 0);
-  const skyGrad = mix(U.horizon, U.zenith, pow(rElev, 0.5));
-  const sd = max(dot(rv, U.sunDir), 0);
-  const halo = pow(sd, 10).mul(0.28).add(pow(sd, 80).mul(0.9));
-  const skyCol = skyGrad
-    .add(U.sunColor.mul(halo).mul(mix(float(1), float(0.15), U.night)))
-    .mul(mix(float(1), float(0.55), U.storm));
+  const rUp = vec3(rv.x, max(rv.y, 0.002), rv.z).normalize();
+  const skyCol = skyReflection(rUp).mul(mix(float(1), float(0.55), U.storm));
+  const light = skyLight();
   // Schlick's water fresnel (≈2 % head-on, a mirror at grazing angles) on the wave normal; the
   // storybook style keeps its softer curve (D-243), and shallows read as bottom, not mirror.
   const facing = float(1).sub(max(dot(n, view), 0));
@@ -237,9 +234,10 @@ export function createWater(grid: Grid): Mesh {
   // Sun glitter: a path of sparkles toward a low sun, broken by the ripples and faded before it is
   // sub-pixel; at night it dims to a moon path (the atmosphere points `sunDir` at the moon then).
   const lowSun = smoothstep(0.85, 0.1, U.sunDir.y).mul(0.7).add(0.3);
-  const glint = pow(max(dot(rv, U.sunDir), 0), 90)
+  const glint = pow(max(dot(rv, light.dir), 0), 90)
     .mul(smoothstep(0.1, 0.55, ripple2))
     .mul(mix(float(1), float(0.22), U.night))
+    .mul(light.fade)
     .mul(U.storm.oneMinus())
     .mul(lowSun)
     .mul(smoothstep(1.5, 0.4, px));

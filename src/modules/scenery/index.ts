@@ -109,6 +109,7 @@ export const sceneryModule: GameModule = {
       });
     });
 
+    let wall = 0;
     ctx.systems.add({
       id: 'scenery.update',
       phase: 'sync',
@@ -116,6 +117,9 @@ export const sceneryModule: GameModule = {
         const cam = c.cameraCtl;
         clouds.focus.value.copy(cam.target);
         clouds.clear.value = Math.max(60, cam.distance * 0.5);
+        // Real time, not `U.clock`: the camera still moves while the clock is paused.
+        wall += f.dt;
+        clouds.sort(c.camera.position, wall);
         if (sea.update(f.dt)) c.services.tryGet('world')?.atmosphere.invalidateShadows();
       },
     });

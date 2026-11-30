@@ -114,7 +114,9 @@ export class Atmosphere {
     this.sky = new Mesh(new SphereGeometry(1, 32, 16), getMaterial('sky'));
     this.sky.scale.setScalar(1800);
     this.sky.frustumCulled = false;
-    this.sky.renderOrder = -1;
+    // Drawn after every opaque (depth-tested, writes none) and before the transparents (the sea blends over it): its
+    // shader (clouds, stars, D-261) then runs only on the pixels where sky shows, not under the whole city.
+    this.sky.renderOrder = 1000;
     this.sky.name = 'sky';
     scene.add(this.sky, this.sun, this.sun.target, this.hemi);
     scene.fogNode = fogNode();
@@ -221,6 +223,8 @@ export class Atmosphere {
     this.hemi.color.copy(U.horizon.value).lerp(ca.setHex(0xffffff), 0.3);
     this.hemi.groundColor.setHex(night > 0.5 ? 0x1a2a3a : 0x5a7a4a);
     if (elev < 0) this.sunDir.multiplyScalar(-1).setY(Math.max(0.35, -elev));
+    // The moon the sky draws (D-261): where the night light comes from, by day too (it is hidden then).
+    U.moonDir.value.copy(U.sunDir.value).multiplyScalar(-1).setY(Math.max(0.35, -elev)).normalize();
     // The Natural style lights shadow sides from the sky's reflections more than from the flat hemisphere fill.
     this.scene.environmentIntensity = lerp(0.36 + 0.36 * (1 - night), 0.3 + 0.5 * (1 - night), r);
   }
