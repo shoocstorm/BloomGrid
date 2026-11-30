@@ -127,6 +127,7 @@ export const INTROS = {
   flight: { kicker: 'Sky-lane charter', title: 'Clearing the sky lanes', emblem: POD, accent: '#7ff7e6', glow: '#5fb8ff', motes: 'rise' },
   flora: { kicker: 'Under the western hill', title: 'Unsealing the Seedvault', emblem: FLORA, accent: '#5ff2da', glow: '#2fd6b8', motes: 'rise', scan: true },
   remembers: { kicker: 'A chapter found', title: 'Remembering Halcyon', emblem: SEAL, accent: '#ffe6a8', glow: '#ffc870', motes: 'twinkle' },
+  steward: { kicker: 'The Island Compact', title: 'The council meets', emblem: SAIL, accent: '#ffc890', glow: '#ff9f6a', motes: 'rise' },
   flame: { kicker: 'The last page', title: 'The flame in the temple', emblem: SEAL, accent: '#ffd9a0', glow: '#ffb060', motes: 'rise' },
   drift: { kicker: 'Off the south-east', title: 'The Drift comes in', emblem: SAIL, accent: '#ffd27a', glow: '#ff9f6a', motes: 'twinkle' },
   stirs: { kicker: 'Off the coast', title: 'Something stirs', emblem: PEARL, accent: '#9ffff0', glow: '#4fc8e8', motes: 'drift' },

@@ -4,6 +4,7 @@ import { forecastCrisis, getCrisis } from '@/sim/crises';
 import { DIFFICULTIES, type DifficultyId } from '@/sim/difficulty';
 import { FAIL_SECONDS } from '@/sim/steward';
 import { gameOver } from './GameOver';
+import { playNewSteward } from '@/modules/moments/films/steward';
 import { foundCityStaged } from '@/game/newCity';
 import { openingView } from '@/game/opening';
 import { h, setText } from '@/ui/dom';
@@ -219,11 +220,32 @@ export const crisesModule: GameModule = {
       over = null;
     };
     for (const ev of ['city:reset', 'load:done'] as const) ctx.bus.on(ev, dismiss);
-    ctx.bus.on('steward:replaced', () => {
-      ctx.engine.speed = 0;
+    const showChronicle = () => {
       dismiss();
       over = gameOver(ctx, dismiss);
       ctx.hud.append(over);
+    };
+    // The council meets on the beach first ("A New Steward", D-259), then the steward's chronicle.
+    ctx.bus.on('steward:replaced', () => {
+      ctx.engine.speed = 0;
+      dismiss();
+      const moments = ctx.services.tryGet('moments');
+      if (!moments) return showChronicle();
+      moments.stage('steward:replaced', (finish) =>
+        playNewSteward(ctx, () => {
+          finish();
+          ctx.engine.speed = 0;
+          showChronicle();
+        }),
+      );
+    });
+    ctx.services.tryGet('moments')?.film({
+      id: 'compact:steward',
+      title: 'A New Steward',
+      icon: 'people',
+      blurb: 'The council meets on the beach, thanks the steward, and chooses again.',
+      earned: () => ctx.city.steward.failed,
+      run: (finish) => playNewSteward(ctx, finish),
     });
   },
 };

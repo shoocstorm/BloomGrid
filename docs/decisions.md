@@ -4677,3 +4677,15 @@ a slow two-voice exchange, the old mind's capitals and Flora's answers, ending *
 lead boat, the flame goes out, dawn and a brighter reef). The card says the Chronicle never says which was right.
 The temple is built in the film rather than taken from the wonder's model so the flame stands where the shots expect
 it. Boats row on open water to a ring clear of the columns, oars stroking while under way (D-252).
+
+## D-259 — "A New Steward": the game over begins with a film (2026-11-30)
+
+Losing went straight to the steward's chronicle card. The bible's Compact (Part VI) says why the steward can be
+replaced (the settlers did not want a Meridian) but no film showed it. On `steward:replaced` the crises module now
+stages `moments/films/steward.ts` (~40 s) and shows the chronicle card when it ends (directly if there is no moments
+service): **I. The Council** (dusk, the council round a fire with the steward's place empty; the Compact's two watches
+and the city's own cause from `stewardLegacy`), **II. The Lantern** (nobody angry; the steward's lantern set down on the
+sand; the cat, if adopted, leaves with the steward), **III. Again** (the lighthouse and another fire on another shore;
+the charge, reprised). Tone: the end of a chapter, never a punishment; the steward is never shown. New canon, written
+into the bible first: the lantern on the sand and the cat leaving with the steward. Replayable as `compact:steward`
+while the city's steward has failed.

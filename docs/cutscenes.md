@@ -48,6 +48,7 @@ from Build → Goals → Replays once earned (D-181).
 | **What the Sea Remembers** | `wonder:colonnade` | The Sunken Colonnade rises | Canopy | ~50 s | Halcyon in marble, the western hill, the drowned rotunda | `modules/moments/films/remembers.ts` | D-192, D-197, D-255 |
 | **Maiden Flight** | `project:skylanes` | The `skylanes` unlock project | Grove | ~25 s | A skyline of real towers, the pod and its lane | `modules/moments/films/flight.ts` | D-185, D-197, D-256 |
 | **The Drift Returns** | `project:cruise` | The `cruise` unlock project (in place of its ceremony) | Grove | ~50 s | Open sea, the Brightwater Flotilla, the Tidesong, the shoals, an island with Tidesong Pier | `modules/moments/films/drift.ts` | D-257 |
+| **A New Steward** | `compact:steward` | Game over (`steward:replaced`), before the steward's chronicle card | any | ~40 s | A beach at dusk, the council's fire, the city on the rise, the lighthouse | `modules/moments/films/steward.ts` | D-259 |
 | **The Flame** | `ending:flame` | The Chronicle's ending choice (`chronicle:ending`), as chosen | Bloom | ~50 s | The Sunken Colonnade (built in the film), the island, boats | `modules/moments/films/flame.ts` | D-258 |
 | The Island Remembers | `timelapse` | On demand (Goals card, invitation, Flora) | any | ~30–60 s (its years last 20–54 s) | On location, replaying the history ledger | `modules/timelapse/film.ts` | D-219–D-221 |
 | If Nothing Changes | (not in Replays) | Flora's look ahead (`future.show`) | any | ~24 s | On location, a forward run | `modules/future/film.ts` | D-222–D-224 |
@@ -248,6 +249,23 @@ the flame) so the shots know where the flame is. **Check:** `scripts/scenes/film
 'ending:flame'`, after setting `bloomgrid.city.chronicle.ending = 'relit' | 'rest'` (a scratch eval line before the
 replay).
 
+### A New Steward (`compact:steward`)
+
+**Piece:** Part VI, the Island Compact, from its other side. **Logline:** the fail clock runs out; the council meets
+on the beach, thanks the steward, and chooses again. The end of a chapter, never a punishment.
+
+| Chapter | Kicker | Beats |
+| --- | --- | --- |
+| I. The Council | The Steward's Age · *city* · day *N* | Dusk, the council round a fire with one place empty; *The Compact had watched two things: whether the people were content, and whether the city could pay its way.*; then the city's own cause (`stewardLegacy(city).cause`: content, purse, both, or collapse) |
+| II. The Lantern | The Island Compact | *Nobody was angry. That was the point of the Compact.*; the elder sets the steward's lantern down on the sand at the empty place; the cat (if adopted) gets up and goes: *as cats do, went with the steward* |
+| III. Again | Another shore · First Light | Night over the bay, the lighthouse; another fire on another shore; *And the Compact chose again.* |
+
+Fragments: (*The Compact*) *They had all heard the stories of Halcyon. They did not want a Meridian. So the steward
+would be a person, and could be replaced.* · (*The charge*) *Make this a city like Halcyon was. And do not let it end
+like Halcyon did.* The steward is never shown (the player is the steward). The end card (*After N days as steward
+of …*, the rank's line, **Read your chronicle**) hands over to the game-over chronicle (`crises/GameOver.ts`).
+**Check:** `scripts/scenes/film.js` with `window.FILM = 'compact:steward'`, `CAT = 1`.
+
 ---
 
 ## 4. Other films
@@ -271,7 +289,7 @@ replay).
 | III. The Quiet Century: the ones who stayed, listening, the Three Promises, Fading | Something Stirs (serial), First Light | ✅ (fragments, no scene of its own) |
 | IV. The Deep Choir: what it is, why wonders rise, the open question | Something Stirs | 🟡 hinted; the hazards as "old wounds" never shown |
 | V. The mainland: the Concord, the Drift, the Lantern Orders, the Archipelago | The Drift Returns (the Drift), Maiden Flight (one line) | 🟡 the Drift told; the Concord, the Orders and the neighbours not |
-| VI. First Light: Ama Reyes, the fishers, the first seed, the Compact, the charge, the companion, Flora wakes | First Light, The Stray, Hello, World | ✅ |
+| VI. First Light: Ama Reyes, the fishers, the first seed, the Compact, the charge, the companion, Flora wakes | First Light, The Stray, Hello, World, A New Steward (the Compact's other side) | ✅ |
 | VII. The Steward's Age: Seedling, Grove, Canopy, Bloom, the Twin Lights | Maiden Flight and The Drift Returns (Grove), What the Sea Remembers (Canopy), The Flame (Bloom) | 🟡 no Twin Lights, no Choir-answers film |
 | The flame's ending (relight or lay to rest) | The Flame (both endings) | ✅ |
 
@@ -287,12 +305,11 @@ Ranked by how much of the bible they would carry. Each must follow §7's checkli
 | 2 | **The Envoys** | The first Concord / Lantern envoy (Canopy, the Archipelago) | Part V the Concord and the Lantern Orders | Envoy Castellan's courteous seawall clause (One More Wall, still working, for now) and Archivist Wren Sallow's thirty-year search for Meridian; nobody is a villain |
 | 3 | **The Seal** | The Diver arc's discovery (Grove) | Part I canon detail, the Diver arc | Teo Varga brings up marble with the sun-over-a-wave seal; the first time the present touches Meridian's name |
 | 4 | **The Choir Answers** | The Bloom era | Part IV, Bloom | The Geode cracks open, Turtle Isle settles off the coast; the whales sing fair weather; the open question asked by Flora (*I don't know, and I would like to*) |
-| 5 | **A New Steward** | Game over (the Compact replaces the steward) | Part VI, the Compact | The council on the beach again, the fail clock's two watches (harmony, budget); the Compact always chooses again |
-| 6 | **The Other Lamp** | Kestrel Cay hails (Grove) | The Archipelago | Fishers who followed the same light and found no room in the bay; a lamp lit on another hill, a friend and a rival |
+| 5 | **The Other Lamp** | Kestrel Cay hails (Grove) | The Archipelago | Fishers who followed the same light and found no room in the bay; a lamp lit on another hill, a friend and a rival |
 
-Done from this list: **The Drift Returns** (D-257) and **The Flame** (D-258). Smaller: films for the remaining
+Done from this list: **The Drift Returns** (D-257), **The Flame** (D-258) and **A New Steward** (D-259). Smaller: films for the remaining
 unlocks (Aeroline's first train, Sky Guard's first patrol) would be comedy or spectacle with little canon; prefer the
-six above.
+five above.
 
 ---
 

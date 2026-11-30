@@ -228,7 +228,8 @@ pulses until you start it; **Later** puts the card away. Founding an island play
 **Skip** or Esc). The big moments are short films: Flora wakes in **Hello, World** (and meets your cat), the Sky-lane charter
 opens with **Maiden Flight** (a nervous test pilot and an uninvited gull), the stray's adoption tells how it got its wings (**The Stray**), every sea wonder rises in **Something
 Stirs** (behind a fisher who sleeps through it), the Sunken Colonnade brings **What the Sea Remembers**, the cruise line
-brings the Drift's flotilla home in **The Drift Returns**, and the Chronicle's last choice ends in **The Flame**. Films and ceremonies you have seen (First Light, the stray's
+brings the Drift's flotilla home in **The Drift Returns**, the Chronicle's last choice ends in **The Flame**, and if the Compact replaces you the council's farewell plays in
+**A New Steward** before your chronicle. Films and ceremonies you have seen (First Light, the stray's
 adoption, Flora's awakening, unlocks, risen sea wonders, new eras) play again from Build → Goals → **Replays**. Your own island's film,
 **The Island Remembers**, has its own card at the top of Build → Goals (tagged **New** while there is history you have not
 watched): a time-lapse from its founding to today, with every highway and building rising again in the order you built them and
