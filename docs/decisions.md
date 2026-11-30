@@ -4689,3 +4689,31 @@ sand; the cat, if adopted, leaves with the steward), **III. Again** (the lightho
 the charge, reprised). Tone: the end of a chapter, never a punishment; the steward is never shown. New canon, written
 into the bible first: the lantern on the sand and the cat leaving with the steward. Replayable as `compact:steward`
 while the city's steward has failed.
+
+## D-260 — The sea becomes a real wave field (2026-11-30)
+
+The water was one flat quad whose motion was noise in the colour node (D-120's ripples, wash and glitter) on a
+flat geometric normal. `world/Water.ts` is now a sum of directional gravity waves (stylised dispersion
+ω = √(g·k), g = 3.2): three long swells displace a 320×320-cell surface mesh (wavelengths ≥ 4 cells, so
+displacement never aliases; amplitude damped toward the waterline through a vertex-stage read of the depth
+texture, and counted as open water past the map edge so waves roll to the horizon), and three shorter chop
+waves bend the normals only — the glint's slope energy physically lives in the short waves. The same wave sum
+is evaluated in both stages, so the analytic normals always match the displaced geometry; crest height
+normalised on the sum drives the whitecaps (storm crest tops, 4–10× the old noise-based coverage), the shore
+run-up (foam rides the actual swell onto the sand), the turquoise light through crests toward a low sun and
+the night bioluminescent crest glow. The reflected ray now samples the sky dome's own gradient
+(horizon → zenith by elevation) plus a sun forward-scatter halo, so dusk seas blush where the sky does and the
+glitter path lies toward the sun; the moon path shows at night (the atmosphere points `sunDir` at the moon
+then). All animation moved from TSL `time` to `U.clock`: the pause, films and the scripted demo (which pins
+it to video time, D-228) now step the sea together with the whales, ferries and pods that mirror on it, where
+`time` drifted on the wall clock. Chop, caustics, whitecaps, wash, rain rings, glitter and crest glow each
+fade to their mean by pixel footprint (D-064); unresolved slope becomes roughness with distance. Kept: the
+depth-tinted colour ramp, algae patches, storm grey, the night moonlit-turquoise look (D-203/D-230), rain
+rings, opacity and flood behaviour (Weather still lifts `mesh.position.y`). Check with
+`scripts/scenes/water.js` (grazing / shore / overview; `TIME`, `NIGHT`, `STORM`, `CLOCK`). Measured (headless,
+founding city, High): sea-region flicker 0.001–0.000 % at 140/260 (calmer than before on the empty scenario,
+0.235 % vs 0.366 % at 70), blink 0.478 % (was 0.472 %), main thread 25.4 % active / 18.4 % idle (was
+27.8 / 18.6 %), GPU ms within the headless swing band, +205 k triangles in one existing draw call, boot ms
+within noise. Rejected: chop in the mesh (needs ≤ 4-unit cells, ~1 M vertices, for detail the normals carry
+anyway); storm-scaled wave *speed* (ramping ω snaps the phase mid-storm); waves on the far sea damped by the
+clamped depth texture edge (a visible ring where the sea stops moving outside the map).
