@@ -1,6 +1,6 @@
 # BloomGrid Roadmap
 
-Source of truth for delivery phases. Requirements: [`../BloomGrid_Implementation_Requirements-v3.md`](../BloomGrid_Implementation_Requirements-v3.md)
+Source of truth for delivery phases. Requirements: [`requirements-v3.md`](requirements-v3.md)
 (scope, player role) and `v2` (aesthetic and content pillars).
 
 **Agents: update the status and checklist of a phase in the same change that delivers it.**

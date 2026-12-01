@@ -1,9 +1,6 @@
 # BloomGrid — Game Implementation Requirements (v3)
 
-> **Status:** canonical. Supersedes v2 for scope, player role and world. v2
-> (`BloomGrid_Implementation_Requirements-v2.md`) remains the reference for the **aesthetic and content
-> pillars** (biophilic architecture, Seasonal Bloom Engine, mobility layer, Flora-Net AI, Green Weaver) —
-> everything in v2 still applies unless contradicted here.
+> **Status:** canonical. Supersedes v2 for scope, player role and world.
 >
 > Delivery phases and status live in [`docs/roadmap.md`](docs/roadmap.md).
 

@@ -328,7 +328,7 @@ Releases: `bun run release [patch|minor|major|X.Y.Z]` (add `--dry-run` to previe
 `firebase-hosting-release` workflow, which checks, builds and deploys the live site.
 
 - [`AGENTS.md`](AGENTS.md): how to work on this repo (rules, commands, definition of done, releasing)
-- [`BloomGrid_Implementation_Requirements-v3.md`](BloomGrid_Implementation_Requirements-v3.md): canonical requirements
+- [`docs/requirements-v3.md`](docs/requirements-v3.md): canonical requirements
 - [`docs/progress.md`](docs/progress.md): handoff snapshot (where things stand, what's next)
 - [`docs/roadmap.md`](docs/roadmap.md): phases and status
 - [`docs/architecture.md`](docs/architecture.md): layers and extension points
