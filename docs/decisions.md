@@ -4791,3 +4791,41 @@ big clouds over much of the screen) 3.29 vs 1.89 ms. Before leaping and the sing
 billboards (no parallax or self-shadow), a light march of several taps (with leaping, two taps measured ≈ +0.3 ms
 more in the worst case than one weighted tap, which reproduces the look). A lower step count on the Low preset is the next lever if the worst case matters on
 weak GPUs.
+
+## D-263 — The gulls: seabirds with real wings (2026-12-01)
+
+The sky's birds were two flat white triangles in a rigid V (`SkyLife`), with every normal pointing up, a 0.7 Hz sine
+for a flap and a pure-white colour — paper planes, as players said. They are herring gulls now
+(`scenery/Seabirds.ts`, one merged mesh, one draw call, every motion posed in the vertex shader from `U.clock`):
+
+- **The model** (gull units: span 1, forward +z): a lofted body with a grey mantle, white neck, rump and belly, a
+  head with dark eyes and a yellow beak, a fan tail, webbed feet trailing under it, and closed cambered wing blades
+  (grey above, white below) with six splayed primary "fingers". The outer wing is black with a white mirror — the
+  pattern a gull reads by. Plumage is per-vertex tint folded by `GeoBuilder`, which now keeps a source shape's own
+  values for an extra attribute (a wing carries its span and chord per vertex).
+- **The wings bend**, not just translate: the arm strokes about the shoulder, the hand bends further from the wrist
+  and curves to the tip, with a twist on the stroke; in the glide the wings settle into the gull's M (arm raised,
+  hand dropped). Each bird flies its own cycle — bursts of ~3 beats a second (fast downstroke, the hand lagging),
+  then a glide — the body bobbing with the stroke.
+- **The flock wheels**: each bird circles the flock's centre on its own radius and angle, both drifting, with a slow
+  vertical swoop, banked into its turn and pitched with its climb, all taken from its own path's velocity (sampled
+  analytically either side of now). Five flocks over the coasts, a sixth over the civic ring above the Aurora Gemini
+  (a per-flock minimum height; flocks clear the tallest ground under their whole circle), 36–54 birds, 1.4–1.8 units
+  across (many times life size, as the old ones were, so one reads from the city view).
+- **The CPU mirror is exact**: per-bird randomness is the fraction of `seed × √p−n` (rationally independent Weyl
+  constants — exact in f32), not the usual `fract(sin(x)·43758)` hash, whose large product loses its fraction to
+  f32 rounding and made the GPU and the CPU draw different numbers (the mirror and the shader disagreed by whole
+  units). `seabirdAt(bird, clock)` mirrors the path; the scene `scripts/scenes/birds.js` frames one bird or a flock
+  and follows it as the pinned clock changes.
+- The eyes fade into the head by pixel footprint (`fwidth` of the raw position) before they shrink under a pixel, so
+  no dark speck steps between pixels at distance (D-064).
+
+Measured (headless, founding city, High): 60 fps, one extra draw call, 77k vertices (≈ 1,760 a gull; `tests/seabirds.test.ts`
+holds the span, the plumage, the ground clearance and the mirror), main thread unchanged (median 26.5 % active vs
+26.6 % before, idle 19.4 % both), `?stress=1500` 59.9 fps, blink 0.461 % (was 0.489 %), founding-city day flicker
+0.03–0.08 % at 70 / 140 / 260 (within the run-to-run band), night flicker lower than before, WebGL renders identically.
+On the empty scenario the day flicker rose to ~3.4 % at 70 (the old paper planes swung 0.2–2.8 % between runs): the
+diff map shows it is the birds, sea and clouds legitimately moving through the probe's close view, not shimmer —
+animated wildlife lights that metric up the way a breaching whale would. Rejected: chop-free flapping with a rigid
+wing (a bird's wing visibly flexes); banking from a fixed angle (wander needs the path's own turn); a V formation
+(gulls wheel, geese form lines); eyes without the pixel fade (a flickering speck).

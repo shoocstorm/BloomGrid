@@ -1,7 +1,5 @@
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -12,7 +10,7 @@ import {
   TorusGeometry,
   Vector2,
 } from 'three/webgpu';
-import { abs, attribute, cos, mrt, normalGeometry, positionGeometry, sign, sin, vec3 } from 'three/tsl';
+import { attribute, cos, mrt, normalGeometry, positionGeometry, sign, sin, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { hash2 } from '@/sim/random';
 import { U } from '@/render/uniforms';
@@ -41,30 +39,25 @@ export function orbit(local: Node<'vec3'>, o: Node<'vec4'>, phase: Node<'float'>
 }
 
 /**
- * Life in the sky: solar lantern balloons and a leaf-sailed airship circling the island (lit from within
- * at night), and flocks of seabirds wheeling over the coast. One draw call, all motion in the shader.
+ * Craft in the sky: solar lantern balloons and a leaf-sailed airship circling the island, lit from within at
+ * night. One draw call, all motion in the shader. (The seabirds that once shared this mesh have their own:
+ * `Seabirds`, D-263.)
  */
 export class SkyLife {
   readonly mesh: Mesh;
 
   constructor(S: number) {
-    const b = new GeoBuilder({ aOrbit: 4, aLift: 2, aFlap: 2 });
+    const b = new GeoBuilder({ aOrbit: 4, aLift: 2 });
     this.balloons(b, S);
     this.airship(b, S);
-    this.birds(b, S);
     const geo = b.build();
 
     const o = attribute('aOrbit', 'vec4');
     const lift = attribute('aLift', 'vec2');
-    const flap = attribute('aFlap', 'vec2');
     const p = positionGeometry;
-    // Wings beat about the bird's body line (flap.y); everything bobs gently.
-    const beat = sin(U.clock.mul(4.5).add(flap.y.mul(1.7)))
-      .mul(0.32)
-      .mul(abs(p.x.sub(flap.y)))
-      .mul(flap.x);
+    // Everything bobs gently.
     const bob = sin(U.clock.mul(0.25).add(lift.y.mul(7))).mul(1.5);
-    const { pos, rot } = orbit(vec3(p.x, p.y.add(beat), p.z), o, lift.y, lift.x.add(bob));
+    const { pos, rot } = orbit(p, o, lift.y, lift.x.add(bob));
     const m = new MeshBasicNodeMaterial({ side: DoubleSide });
     m.positionNode = pos;
     const col = attribute('color', 'vec3');
@@ -131,40 +124,5 @@ export class SkyLife {
     }
     b.add(leaf, tf(0, 2.2, -12.5, 0, 0, 0, 0.15, 2.4, 3), 0x3fae6a, 0.15, ex);
     b.add(new ConeGeometry(0.6, 2.2, 8), tf(0, 6, 15.6, Math.PI / 2), 0xffe08a, 1.4, ex);
-  }
-
-  /** Seabirds: two-triangle gulls in loose V flocks over the coast, wings beating gently. */
-  private birds(b: GeoBuilder, S: number): void {
-    const wings = new BufferGeometry();
-    wings.setAttribute(
-      'position',
-      new BufferAttribute(
-        new Float32Array([0, 0, 0.35, 0, 0, -0.2, -0.8, 0, -0.1, 0, 0, 0.35, 0.8, 0, -0.1, 0, 0, -0.2]),
-        3,
-      ),
-    );
-    wings.setAttribute(
-      'normal',
-      new BufferAttribute(new Float32Array(Array.from({ length: 6 }, () => [0, 1, 0]).flat()), 3),
-    );
-    const FLOCKS: [number, number][] = [
-      [0.18, 0.3],
-      [0.82, 0.42],
-      [0.6, 0.84],
-      [0.32, 0.8],
-      [0.5, 0.16],
-    ];
-    FLOCKS.forEach(([nx, nz], f) => {
-      const h = (k: number) => hash2(f, k, 3301);
-      const o = [nx * S, nz * S, 24 + h(1) * 30, (0.05 + h(2) * 0.03) * (h(3) < 0.5 ? -1 : 1)];
-      const n = 7 + Math.floor(h(4) * 6);
-      for (let i = 0; i < n; i++) {
-        const k = (q: number) => hash2(f * 17 + i, q, 3307);
-        const row = Math.ceil(i / 2);
-        const [x, z] = [(i % 2 ? -1 : 1) * row * 1.6 + (k(1) - 0.5), -row * 1.4 + (k(3) - 0.5)];
-        const ex = { aOrbit: o, aLift: [18 + h(5) * 10 + (k(2) - 0.5) * 2, h(6) * 6.28], aFlap: [1, x] };
-        b.add(wings, tf(x, 0, z, 0, 0, 0, 0.8 + k(4) * 0.4), 0xf2f4f2, 0, ex);
-      }
-    });
   }
 }

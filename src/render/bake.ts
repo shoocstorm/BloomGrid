@@ -72,7 +72,8 @@ export class GeoBuilder {
     }
     g.setAttribute('aGlow', fill(n, [glow]));
     for (const [k, size] of Object.entries(this.extras))
-      g.setAttribute(k, fill(n, extra[k] ?? new Array<number>(size).fill(0)));
+      // A shape that carries its own values for an extra (a wing's span and chord per vertex) keeps them.
+      if (!g.attributes[k]) g.setAttribute(k, fill(n, extra[k] ?? new Array<number>(size).fill(0)));
     this.parts.push(g);
     return this;
   }

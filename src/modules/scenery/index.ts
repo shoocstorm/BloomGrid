@@ -1,6 +1,7 @@
 import type { GameModule } from '@/game/context';
 import { Clouds } from './Clouds';
 import { SkyLife } from './SkyLife';
+import { Seabirds, gullFlock } from './Seabirds';
 import { SeaWonders, WONDER_MODELS } from './SeaWonders';
 import { WONDER_SITES, type WonderSite } from './sites';
 import { registerInventoryKind, type CityObject } from '@/sim/inventory';
@@ -77,9 +78,9 @@ function registerWonders(S: number): void {
 }
 
 /**
- * Scenery: drifting clouds, balloons, an airship and seabirds in the sky; wonders out at sea. Pure
- * decoration with no sim state, built once: clouds and sky life are
- * two draw calls; each wonder and whale pod is one more, culled when out of view.
+ * Scenery: drifting clouds, balloons and an airship in the sky, seabirds over the coasts; wonders out at sea. Pure
+ * decoration with no sim state, built once: clouds, sky life and the seabirds are three draw calls; each wonder and
+ * whale pod is one more, culled when out of view.
  */
 export const sceneryModule: GameModule = {
   id: 'scenery',
@@ -89,8 +90,9 @@ export const sceneryModule: GameModule = {
     registerWonders(S);
     const clouds = new Clouds();
     const life = new SkyLife(S);
+    const birds = new Seabirds(S, (x, z) => ctx.city.grid.heightAt(x, z));
     const sea = new SeaWonders(S);
-    ctx.scene.add(clouds.mesh, life.mesh, sea.group);
+    ctx.scene.add(clouds.mesh, life.mesh, birds.mesh, sea.group);
     // Wonders not yet discovered stay under the sea (fresh islands, D-072); a discovery raises one.
     const visible = (id: string) => wonderVisible(ctx.city, id);
     const refresh = (rise: boolean) => sea.sync(visible, rise) && ctx.services.tryGet('world')?.atmosphere.invalidateShadows();
@@ -241,11 +243,24 @@ function sheet(ctx: GameContext, key: string): ObjectSheet | null {
   };
 }
 
-/** The model gallery's sea halls: every wonder (whether or not this island has found it yet) and the sea life. */
+/** The model gallery's sea halls: every wonder (whether or not this island has found it yet), the sea life and the gulls. */
 function galleryExhibits(ctx: GameContext, S: number): void {
   const gallery = ctx.services.tryGet('gallery');
   if (!gallery) return;
   const facts = (k: string): [string, string][] => [...LORE[k]!.facts, ['Best seen', LORE[k]!.bestSeen]];
+  gallery.add({
+    id: 'gull',
+    name: 'Herring gull',
+    group: 'Sky & sea',
+    blurb: 'The island’s gulls wheel in loose flocks over the coasts, each on its own path: a burst of beats, then a glide on M-shaped wings.',
+    facts: [
+      ['Wingspan', '1.4–1.8 units: many times life size, so one reads from the city view'],
+      ['Flight', 'bursts of about three beats a second, then a glide; banked into every turn'],
+      ['Plumage', 'grey mantle, white body and tail, black wingtips with white mirrors, a yellow beak'],
+      ['Flocks', 'five over the coasts, six to nine birds each; they clear the ground under their whole circle'],
+    ],
+    build: () => ({ object: gullFlock(), frame: { center: new Vector3(0, 1.6, 0), radius: 3.6 } }),
+  });
   for (const [k, model] of Object.entries(WONDER_MODELS)) {
     const lore = LORE[k]!;
     gallery.add({
