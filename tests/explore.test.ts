@@ -12,13 +12,14 @@ import { ROAD_LIFT } from '@/modules/construction/RoadRenderer';
 import { findLandRow, makeSim } from './helpers';
 
 describe('landmark actions (D-135)', () => {
-  it('every hero in the founding city is a landmark (Sky deck and Postcard in its inspector)', () => {
+  it('every tall hero in the founding city is a landmark (Sky deck and Postcard in its inspector)', () => {
     initPieces();
     const s = makeSim(20261024);
     applyScenario(s.city, 'founding-city');
     const missing = s.city
       .buildingEntities()
-      .filter((e) => HERO_IDS.includes(s.city.buildingDef(e).id) && !isLandmark(s.city, e))
+      // The Solstice Fountain (D-264) is a low civic piece: its basin is its rooftop, so it has no sky deck.
+      .filter((e) => HERO_IDS.includes(s.city.buildingDef(e).id) && s.city.buildingDef(e).id !== 'solstice-fountain' && !isLandmark(s.city, e))
       .map((e) => s.city.buildingDef(e).id);
     expect(missing).toEqual([]);
     const twins = s.city.buildingEntities().find((e) => s.city.buildingDef(e).id === 'aurora-gemini')!;

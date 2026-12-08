@@ -10,6 +10,7 @@ import {
 } from 'three/webgpu';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BufferAttribute, BufferGeometry as Geo } from 'three/webgpu';
+import { SOLSTICE_FINIAL, SOLSTICE_LAMPS, SOLSTICE_STONE, formaGeometry } from './forma/geometry';
 
 /**
  * Procedural modular kit. Every piece is a unit-sized geometry with its pivot at the base
@@ -360,4 +361,8 @@ export function initPieces(): void {
   registerPiece({ id: 'spireCone', geometry: base(new CylinderGeometry(0.02, 0.5, 1, 12)), material: 'glass', castShadow: false });
   registerPiece({ id: 'lumenRib', geometry: cyl(6), material: 'lumen', castShadow: false, lod: 600 });
   registerPiece({ id: 'waterfall', geometry: new PlaneGeometry(1, 1).translate(0, 0.5, 0), material: 'waterfall', castShadow: false, lod: 220 });
+  // Solstice Fountain (D-264): Forma-designed stone, a gold finial and the glowing lamp caps, in absolute units.
+  registerPiece({ id: 'solsticeStone', geometry: formaGeometry(SOLSTICE_STONE), material: 'concrete', lod: 400 });
+  registerPiece({ id: 'solsticeFinial', geometry: formaGeometry(SOLSTICE_FINIAL), material: 'concrete', castShadow: false, lod: 400 });
+  registerPiece({ id: 'solsticeLamps', geometry: formaGeometry(SOLSTICE_LAMPS), material: 'lumenThin', castShadow: false, lod: 300 });
 }

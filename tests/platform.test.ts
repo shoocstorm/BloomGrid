@@ -90,7 +90,9 @@ describe('central landmark', () => {
     // The hero district around it: every hero placed, each with highway access, and empty graded lots left
     // on the grid for future heroes.
     // The Wellspring Spire is one of them now, smaller, out in the Working Hills (D-135).
-    expect(HERO_IDS.length).toBe(42);
+    // The Solstice Fountain (D-264) is the first hero of the Civic Ring.
+    expect(HERO_IDS.length).toBe(43);
+    expect(HERO_IDS).toContain('solstice-fountain');
     expect(HERO_IDS).toContain('wellspring-spire');
     // The Aegis Watch Precinct, the police HQ, in The Exchange (D-138).
     expect(HERO_IDS).toContain('aegis-precinct');

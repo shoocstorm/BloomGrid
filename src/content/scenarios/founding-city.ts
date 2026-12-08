@@ -62,8 +62,8 @@ export const [GRID_W, GRID_N, GRID_S] = [4, 4, 3];
  * the nearest workplace in one stream, which jams every tile of the trip, so that trip must be short.
  */
 const QUARTERS: { name: string; zone: ZoneKind; blocks: [number, number, number, number]; heroes: (string | [string, string])[] }[] = [
-  // Civic ring around the Aurora Gemini's plaza (D-135).
-  { name: 'Civic Ring', zone: 'civic', blocks: [-1, -1, 1, 1], heroes: ['helix-spire', 'hanging-gardens', 'sky-ark', 'cloud-domes', 'quartz-spire', 'nautilus-library', 'harmony-gate', 'skylane-nexus'] },
+  // Civic ring around the Aurora Gemini's plaza (D-135); the Solstice Fountain (D-264) takes the block north of the twins.
+  { name: 'Civic Ring', zone: 'civic', blocks: [-1, -1, 1, 1], heroes: ['solstice-fountain', 'helix-spire', 'hanging-gardens', 'sky-ark', 'cloud-domes', 'quartz-spire', 'nautilus-library', 'harmony-gate', 'skylane-nexus'] },
   // Skyline hill (north-east): towers, homes and the skyport.
   { name: 'Skyline Hill', zone: 'living', blocks: [1, -4, 4, 0], heroes: ['dragonfly-port', ['glass-pine', 'vertical-forest'], 'moss-monolith', 'coral-arcology', 'lotus-pagoda', 'rain-vortex', 'bloom-eye', 'fog-harp'] },
   // The exchange (south-east), toward downtown: trade, science and the algae works; the Aegis Watch Precinct, the

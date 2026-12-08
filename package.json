@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "forma:fountain": "node scripts/forma/solstice-fountain.mjs",
     "lint": "eslint src tests",
     "test": "rm -rf node_modules/.vitest-cache && vitest run",
     "test:quick": "rm -rf node_modules/.vitest-cache && vitest run --exclude 'tests/{pacing,crises,director,happenings,policies,fireworks,charters,progression}.test.ts'",

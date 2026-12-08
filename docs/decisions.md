@@ -4829,3 +4829,18 @@ diff map shows it is the birds, sea and clouds legitimately moving through the p
 animated wildlife lights that metric up the way a breaching whale would. Rejected: chop-free flapping with a rigid
 wing (a bird's wing visibly flexes); banking from a fixed angle (wander needs the path's own turn); a V formation
 (gulls wheel, geese form lines); eyes without the pixel fade (a flickering speck).
+
+## D-264
+**The Solstice Fountain: Forma-designed stone, shader water shows.** The Civic Ring's first new hero is a tiered stone
+fountain (`content/buildings/solstice-fountain.ts`, category Nature, no population, so no level designs). Its stone is
+modelled in the Forma CLI (`sculta-3d`, installed globally) as `src/assets/kit/forma/solstice-fountain.sculta`;
+`bun run forma:fountain` (`scripts/forma/solstice-fountain.mjs`) runs the CLI, converts its Z-up OBJ to the game's Y-up
+frame and writes `solsticeFountain.ts`, which `forma/geometry.ts` registers as three kit pieces in absolute tile units
+(`solsticeStone` tinted, `solsticeFinial` gold, `solsticeLamps` glowing). The Forma source is the source of truth: edit the
+`.sculta`, rerun the script, commit both. The water is the `fountain` module (`modules/fountain/index.ts`): five shows
+take turns every 12 s on `U.clock` (ring of arches, dancing jets, tiered cascade, crown geyser, lumen mist after dark),
+each drop written once at placement and flown in the `fountainWater` material from its launch data, so nothing uploads per
+frame; one instanced batch for every fountain (≈ 1,900 drops each, capacity 8,192). Rejected: a `glb` recipe (GLB parts
+do not weather, light or level, AGENTS.md §4) and per-frame CPU particles (the firework rule: write once, never re-pose).
+The model's crown torus read as a face on the tier and was dropped. Check with `scripts/scenes/fountain.js`
+(`window.SHOW` 0–4, `T`, `NIGHT`).

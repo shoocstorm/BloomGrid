@@ -11,6 +11,7 @@ import {
   atan,
   attribute,
   color,
+  cos,
   float,
   floor,
   fract,
@@ -47,6 +48,12 @@ import {
   vec3,
 } from 'three/tsl';
 import { U } from '../uniforms';
+
+/**
+ * The Solstice Fountain's show clock (D-264): the shows take turns every `showSeconds` on `U.clock`, `gravity` is the
+ * fall of its water in tiles per second squared (the module's launch speeds are derived from it).
+ */
+export const FOUNTAIN = { showSeconds: 12, shows: 5, gravity: 6 } as const;
 import { cloudShade } from '@/render/grade';
 import { skyDome } from '@/render/sky';
 import { activityGlow, bloomAt, overlayDim, withOverlay } from './overlay';
@@ -1000,6 +1007,48 @@ export function initMaterials(): void {
     m.colorNode = instanceColor.mul(0.15);
     // Bright enough for bloom at night; fainter by day (a daylight show is a modest sight).
     m.emissiveNode = instanceColor.mul(fade.mul(fade).mul(5).add(0.6)).mul(U.night.mul(0.75).add(0.25));
+    return m;
+  }, { overlay: 'none' });
+
+  // Solstice Fountain water (D-264): every drop's flight is a closed-form function of `U.clock` from its launch
+  // data, so the CPU writes each drop once. aOrigin = nozzle xyz + show index, aVel = launch velocity xyz + life,
+  // aMod = dance amplitude, dance rate, phase (0..1) and drop size. Only the drops of the show on now are drawn
+  // (`FOUNTAIN` in this file times the shows from `U.clock`); a show fades in and out over its first and last
+  // 0.8 s. The mist show colours its drops from a slow palette, the others take the instance colour.
+  define('fountainWater', () => {
+    const m = new MeshStandardNodeMaterial({ roughness: 0.08, metalness: 0 });
+    const origin = attribute('aOrigin', 'vec4');
+    const vel = attribute('aVel', 'vec4');
+    const mods = attribute('aMod', 'vec4');
+    const life = vel.w;
+    // Each drop loops over its own life, its phase offsetting the launch, so the arcs stream without a gap.
+    const age = mod(U.clock.add(mods.z.mul(life)), life);
+    const u = age.div(life);
+    const dance = float(1).add(mods.x.mul(sin(U.clock.mul(mods.y).add(mods.z.mul(6.2832)))));
+    const v = vel.xyz.mul(dance);
+    const at = origin.xyz.add(v.mul(age)).sub(vec3(0, float(FOUNTAIN.gravity * 0.5).mul(age).mul(age), 0));
+    // The show on now: its drops are drawn, the others collapse to nothing.
+    const local = mod(U.clock, FOUNTAIN.showSeconds);
+    const shown = mod(floor(U.clock.div(FOUNTAIN.showSeconds)), FOUNTAIN.shows);
+    const onStage = step(abs(origin.w.sub(shown)), 0.5);
+    const fade = smoothstep(0, 0.8, local).mul(float(1).sub(smoothstep(FOUNTAIN.showSeconds - 0.8, FOUNTAIN.showSeconds, local)));
+    // A drop grows out of the nozzle and thins into the basin.
+    const envelope = smoothstep(0, 0.12, u).mul(float(1).sub(smoothstep(0.7, 1, u)));
+    const scale = mods.w.mul(envelope).mul(onStage).mul(fade);
+    // Stretch each drop along its velocity (a jet is a streak, a slow drop round): as the fireworks do.
+    const vNow = v.sub(vec3(0, float(FOUNTAIN.gravity).mul(age), 0));
+    const speed = length(vNow);
+    const dir = vNow.div(max(speed, float(1e-3)));
+    const p = positionLocal.mul(scale);
+    const streak = p.add(dir.mul(dot(p, dir)).mul(speed.mul(0.16).min(0.9)));
+    m.positionNode = streak.add(at);
+    const hue = fract(U.clock.mul(0.06).add(mods.z));
+    const palette = vec3(0.5).add(vec3(0.5).mul(cos(vec3(6.2832).mul(vec3(hue).add(vec3(0, 0.33, 0.67))))));
+    const isMist = step(3.5, origin.w);
+    const tint = mix(instanceColor, palette, isMist);
+    m.colorNode = tint.mul(0.9);
+    // By day the spray is bright and clear; at night it glows enough to bloom.
+    m.emissiveNode = tint.mul(float(0.35).add(U.night.mul(2.2)));
     return m;
   }, { overlay: 'none' });
 
