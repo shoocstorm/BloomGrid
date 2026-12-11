@@ -63,7 +63,9 @@ function* foundSteps(ctx: FoundCtx, seed: number, difficulty: DifficultyId, scen
     let r = { buildings: 0, roads: 0 };
     if (scenario !== 'empty') {
       yield {
-        label: scenario === 'fresh-island' ? 'Settling the first hamlet' : 'Raising streets and towers',
+        // Log labels stay ≤ 22 chars: the loading screen's log line also carries the ONLINE status, and on a
+        // 390 px phone a longer label pushes it off the line (the label is upper-cased with a '› ' prefix).
+        label: scenario === 'fresh-island' ? 'Settling the hamlet' : 'Raising the city',
         progress: 0.3,
         creep: { to: 0.53, ms: scenario === 'fresh-island' ? 1000 : 4000 },
       };
@@ -71,7 +73,7 @@ function* foundSteps(ctx: FoundCtx, seed: number, difficulty: DifficultyId, scen
       city.credits *= DIFFICULTIES[difficulty].creditMul;
       // Settle occupancy, utilities and harmony.
       for (let i = 0; i < SETTLE_SLICES; i++) {
-        yield { label: i === 0 ? 'Connecting power and water' : i === 1 ? 'Moving residents in' : 'Balancing the city pulse', progress: 0.55 + (i / SETTLE_SLICES) * 0.35 };
+        yield { label: i === 0 ? 'Wiring power and water' : i === 1 ? 'Moving residents in' : 'Balancing the pulse', progress: 0.55 + (i / SETTLE_SLICES) * 0.35 };
         ctx.engine.stepTicks((PULSE_TICKS * 8) / SETTLE_SLICES);
       }
     } else city.credits *= DIFFICULTIES[difficulty].creditMul;

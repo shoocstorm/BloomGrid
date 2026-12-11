@@ -337,8 +337,15 @@
 .bt-log li .dots::before {
   content: '..................................................................................';
 }
+/* The status stays on the line at any width: the dots collapse first, then a too-long label clips (phones). */
+.bt-log li span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .bt-log li .ok {
   color: var(--c1);
+  flex-shrink: 0;
 }
 .bt-log li.err .ok {
   color: #ff7a7a;

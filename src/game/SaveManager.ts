@@ -113,7 +113,7 @@ export class SaveManager {
     const data = await this.ctx.platform.storage.get<SaveData>(`save:${slot}`);
     if (!data) return false;
     // One synchronous restore (the renderers rebuild with it): the bar creeps on meanwhile (D-217).
-    await stage?.('Rebuilding streets and towers', 0.35, { to: 0.76, ms: 4000 });
+    await stage?.('Rebuilding the city', 0.35, { to: 0.76, ms: 4000 });
     this.restore(data);
     this.slot = slot;
     await stage?.('Waking the residents', 0.8);
