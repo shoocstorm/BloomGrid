@@ -712,3 +712,7 @@ body.building .bd-again {
 .compact .dock-row .bd-again b {
   display: none;
 }
+/* The pill beside the launcher squeezes the Build button: drop its label while it is showing, icon only (D-265). */
+.compact .dock-row .bd-again:not(.hidden) + .build-launch .build-fab span {
+  display: none;
+}

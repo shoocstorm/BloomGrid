@@ -147,7 +147,7 @@ Four difficulty levels range from a relaxed **Sandbox** to **Hard**.
 | Sound              | **,** mute / unmute · volumes for music, ambience and effects in ⚙ Settings (sound starts on your first click); trains, pods and fires are heard close up; every building type, wonder and vehicle has its own sound when you select it (and its state is heard: levels sparkle, trouble sounds muffled) |
 
 **On a phone:** drag to pan, pinch to zoom, twist to rotate, drag two fingers up or down to tilt. Tap a building to
-inspect it. To build, tap **Build** (bottom), pick a category and a building, tap a free lot on the map to build it (a preview waits on a free lot near the centre, and moves to the next one after each build; ⟳ rotates); **Done** leaves build mode. The Build sheet's
+inspect it. To build, tap **Build** (bottom), pick a category and a building, tap a free lot on the map to build it (a preview waits on a free lot near the centre and moves to the next one after each build; **drag the map to carry the preview** to any lot and tap it; the banner's **Rotate** turns it; two fingers still pan the camera while it is in hand); **Done** leaves build mode. The Build sheet's
 **Goals** tab holds unlock projects, milestones, sea wonders and fishing. The top
 bar's Pulse button opens City Pulse, the same console as on desktops with Pulse, Lenses and Flora-Net tabs; tap the button, ✕ or the city to close it. The logo at the top left
 opens About. The HUD shows less on a phone

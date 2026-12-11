@@ -19,6 +19,8 @@ export interface ConstructionService {
   startMove(eid: number): void;
   /** Turns the building being moved a quarter (the banner's Rotate on touch). */
   rotateMove(): void;
+  /** Turns the building in the build tool's hand a quarter (the banner's Rotate on touch, D-265). */
+  rotateBuild(): void;
   /** The building in the move tool's hand, or null. */
   readonly moving: number | null;
   readonly state: BuildState;
@@ -65,6 +67,7 @@ export const constructionModule: GameModule = {
       },
       startMove: (eid) => tools.startMove(ctx, eid),
       rotateMove: () => tools.rotateMove(ctx),
+      rotateBuild: () => tools.rotateBuild(ctx),
       get moving() {
         return tools.moving();
       },

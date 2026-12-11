@@ -4844,3 +4844,23 @@ frame; one instanced batch for every fountain (≈ 1,900 drops each, capacity 8,
 do not weather, light or level, AGENTS.md §4) and per-frame CPU particles (the firework rule: write once, never re-pose).
 The model's crown torus read as a face on the tier and was dropped. Check with `scripts/scenes/fountain.js`
 (`window.SHOW` 0–4, `T`, `NIGHT`).
+
+## D-265
+**Building on a phone: the preview is movable, and the tool hint leaves the middle of the screen.** Play found two
+pains in D-151's flow: the pinned preview could not be moved (taps built blindly), and the black tool hint sat in the
+middle of the screen. Both fixed. **Drag-to-aim:** the place tool now defines `down` (one finger), so
+`ToolManager` takes the camera's one-finger pan away (`touchPan = !!dragPan || !down`) and a dragged finger carries the
+pinned preview (`aimedSpot`, footprint centred on the finger and clamped in bounds) after an 8 px slop — under the 12 px
+tap threshold, so a tap still taps and a slightly-off tap on the ghost doesn't shift it (unchanged from D-151). A drag
+release leaves the ghost armed where it was dropped; a tap anywhere still builds. Two fingers stay the camera gesture
+(`cancel` clears the aim). **Rotate on touch:** phones have no R key, and the build sheet's Rotate sits on a sheet that
+fades while the tool is in hand — the mode banner gains a Rotate button (`construction.rotateBuild()`, which sets
+`manualRot` and re-seats the pinned preview on the nearest lot the new facing fits). **The tool hint:** while a tool is
+in hand the build sheet and dock row fade but keep their space (D-206), which pushed the hint up the dock's flex column
+into the middle of the screen; every hint-carrying tool sets `view-max`, so `body.compact.view-max .tooltip` pins it to
+the dock's bottom edge (pointer-events none). Rejected: preview-then-confirm on touch (two taps for every building —
+D-151's one-tap flow kept), drag-release-builds (a slip builds; a tap is deliberate) and dragging only from the ghost
+(too small a target under a thumb). Check with `scripts/scenes/mobile.js` and a drag eval against
+`ghost-cursor` (`Ghost`'s cursor mesh is named for probes). With the "Another …" pill in the dock row the launcher's
+Build label truncated to "Buil…", so while the pill shows the button drops its label (`+ .build-launch` sibling rule
+in `build.css`) and the row fits again.

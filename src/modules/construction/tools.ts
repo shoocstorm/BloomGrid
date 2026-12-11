@@ -461,10 +461,24 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
    * Touch has no hover, so a building in hand is placed with one tap (no preview-then-confirm). The preview is
    * pinned to `spot` instead of following a pointer: a free lot near the view's centre when the building is picked
    * up (so its size and service ring show before the first tap), then wherever a tap was refused (red, with why).
-   * A tap on the pinned preview builds there; a tap on any other free lot builds there.
+   * A tap on the pinned preview builds there; a tap on any other free lot builds there; and a dragged finger
+   * carries the preview (D-265), so the ghost is movable rather than stuck on its suggested lot.
    */
   let spot: { x: number; z: number } | null = null;
   const pinned = () => isTouchDevice();
+  /** A finger is down in build mode; past the slop it is a drag and re-aims `spot` (a tap still taps, D-265). */
+  let aiming = false;
+  /** Finger travel (px) before a press re-aims the preview; under the 12 px tap threshold (Input.isTap). */
+  const AIM_SLOP = 8;
+  /** The footprint origin that centres the building on a ground point, clamped into the map (drag-aim, D-265). */
+  const aimedSpot = (ctx: GameContext, hit: GroundHit) => {
+    const [w, d] = ctx.city.footprint(buildings.get(build.def), build.rot);
+    const { x, z } = anchor(ctx, hit);
+    return {
+      x: Math.min(Math.max(x, 0), ctx.city.grid.w - w),
+      z: Math.min(Math.max(z, 0), ctx.city.grid.h - d),
+    };
+  };
   /** The free lot nearest (cx, cz) within `r` tiles, in rings outwards; null when there is none. */
   const suggestLot = (ctx: GameContext, cx: number, cz: number, r = 18) => {
     const def = buildings.get(build.def);
@@ -504,7 +518,7 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
     } else ghost.hideAll();
     ctx.bus.emit('tool:tooltip', {
       text: res.ok
-        ? `${def.name} · ${fmt(def.stats.cost)} ◈${pv ? previewText(pv) : ''} · ${pinned() ? 'tap a lot to build' : 'R rotate · Shift-click places several'}${res.warning ? ` · ⚠ ${res.warning}` : ''}`
+        ? `${def.name} · ${fmt(def.stats.cost)} ◈${pv ? previewText(pv) : ''} · ${pinned() ? 'tap a lot to build · drag to move it' : 'R rotate · Shift-click places several'}${res.warning ? ` · ⚠ ${res.warning}` : ''}`
         : `${def.name} — ${blockedText(ctx, def.id, res.reason!)}`,
       tone: res.ok && !res.warning ? 'ok' : 'bad',
     });
@@ -526,15 +540,27 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
     },
     deactivate: () => {
       spot = null;
+      aiming = false;
       ghost.hideAll();
+    },
+    /** One finger down: a drag now belongs to the preview (the camera pans with two fingers), D-265. */
+    down(_ctx, _hit, e) {
+      if (e.touch) aiming = true;
+    },
+    cancel: () => {
+      // A second finger started a camera gesture: the press never gets its up.
+      aiming = false;
     },
     hover(ctx, hit) {
       if (pinned()) {
+        // A dragged finger re-aims the pinned preview (D-265); before the slop it is still a tap on the pinned lot,
+        // so a slightly-off tap on the ghost doesn't shift it.
+        if (aiming && hit?.inBounds && ctx.input.dragDistance > AIM_SLOP) spot = aimedSpot(ctx, hit);
         if (spot) preview(ctx, spot.x, spot.z);
         else if (lastKey !== 'none') {
           ghost.hideAll();
           lastKey = 'none';
-          ctx.bus.emit('tool:tooltip', { text: `${buildings.get(build.def).name} · tap a lot to build`, tone: 'ok' });
+          ctx.bus.emit('tool:tooltip', { text: `${buildings.get(build.def).name} · tap a lot to build · drag to move it`, tone: 'ok' });
         }
         return;
       }
@@ -547,6 +573,8 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
       preview(ctx, x, z);
     },
     up(ctx, hit, e) {
+      aiming = false;
+      // A drag release leaves the ghost armed where it was dropped; a tap (any tap) still builds, D-265.
       if (!hit || !ctx.input.isTap) return;
       const { def, ...at } = anchor(ctx, hit);
       let { x, z } = at;
@@ -583,6 +611,17 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
       }
       return false;
     },
+  };
+
+  /** Turn the building in hand a quarter (the banner's Rotate on touch, D-265): phones have no R key. */
+  const rotateBuild = (ctx: GameContext, back = false) => {
+    if (ctx.tools.active?.id !== 'build') return;
+    manualRot = true;
+    build.rot = (build.rot + (back ? 3 : 1)) % 4;
+    lastKey = '';
+    // The pinned preview may not fit its lot once turned: re-seat it on the nearest lot that does (stays red when none).
+    if (spot && !ctx.city.checkPlacement(buildings.get(build.def), spot.x, spot.z, build.rot).ok)
+      spot = suggestLot(ctx, spot.x, spot.z) ?? spot;
   };
 
   let dragStart: { x: number; z: number } | null = null;
@@ -966,5 +1005,5 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
       activate?.(ctx);
     };
   }
-  return Object.assign(tools, { startMove, rotateMove, moving: () => moveEid });
+  return Object.assign(tools, { startMove, rotateMove, rotateBuild, moving: () => moveEid });
 }

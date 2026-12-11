@@ -63,8 +63,19 @@ const MODES: Record<string, ModeInfo> = {
     icon: 'build',
     title: (ctx) => `Placing ${buildings.get(ctx.services.get('construction').state.def).name}`,
     hint: 'Click a lot to build · R rotates',
-    touchHint: 'Tap a lot to build',
+    touchHint: 'Tap a lot to build · drag to move it · two fingers pans',
     tone: 'make',
+    // Phones have no R key: a Rotate button beside Exit turns the building in hand (D-265).
+    extra: isTouchDevice()
+      ? (ctx) => ({
+          el: h(
+            'button',
+            { class: 'mb-act', title: 'Turn the building a quarter', onClick: () => ctx.services.get('construction').rotateBuild() },
+            icon('rotate'),
+            h('span', {}, 'Rotate'),
+          ),
+        })
+      : undefined,
   },
   road: {
     icon: 'road',

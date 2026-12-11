@@ -262,6 +262,18 @@ body.compact {
   max-width: 100%;
   font-size: 12px;
 }
+/* While a tool is in hand (view-max) the sheet and dock row fade out but keep their space (D-206), which pushed this
+   hint up the dock into the middle of the screen. Every hint-carrying tool sets view-max, so pin it to the free
+   bottom edge instead — under the ghost, out of the map (D-265). */
+body.compact.view-max .tooltip {
+  position: absolute;
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  align-self: auto;
+  pointer-events: none;
+}
 
 .compact .info {
   position: absolute;

@@ -25,6 +25,7 @@ export class Ghost {
   constructor(scene: Scene) {
     this.group.name = 'ghost';
     this.cursor = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), getMaterial('cursor'));
+    this.cursor.name = 'ghost-cursor'; // probe scripts read where the preview sits (mobile build checks)
     this.cursor.renderOrder = 10;
     this.cursor.visible = false;
     this.tiles = new InstancedMesh(new PlaneGeometry(0.92, 0.92).rotateX(-Math.PI / 2), getMaterial('cursor'), 1100); // > UBO limit: see Instancer INITIAL_CAPACITY
