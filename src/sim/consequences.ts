@@ -7,6 +7,7 @@ import { applyArchipelago } from './archipelago';
 import { applyPolicies } from './policies';
 import { applyCharters } from './charters';
 import { applyStories } from './stories';
+import { SETTLE_TICKS, builtOnFill } from './promises';
 import { neutralMods, type ConsequenceMods, type FeedEntry } from './consequenceState';
 import { DIFFICULTIES } from './difficulty';
 import { DRIFT, directing, driftNow, MIN_GAP, queueCrisis } from './directorCore';
@@ -103,6 +104,32 @@ export const RULES: ConsequenceRule[] = [
     target: (c) => clamp01((0.45 - c.growth.fish) / 0.3),
     apply(mods, l) {
       mods.harmony -= 1.5 * l;
+    },
+  },
+  {
+    id: 'reef-loss',
+    name: 'Fouled reef',
+    icon: 'wave',
+    cause: (c) =>
+      `The reef is down to ${Math.round(c.promises.reef * 100)}% (lime kilns, concrete or a dirty coast)`,
+    effect: 'The breakwater and the nursery go together: floods do more damage and the catch shrinks.',
+    target: (c) => clamp01((0.5 - c.promises.reef) / 0.3),
+    apply(mods, l) {
+      mods.flood *= 1 + 0.5 * l;
+      mods.fishing *= 1 - 0.35 * l;
+    },
+  },
+  {
+    id: 'filled-land',
+    name: 'Settling fill',
+    icon: 'drops',
+    cause: (c) =>
+      `${builtOnFill(c, c.tick - SETTLE_TICKS).length} buildings stand on land taken from the sea, and it is settling`,
+    effect: 'The fill sinks and the sea finds its old ground: floods do more damage and insurance rises.',
+    target: (c) => clamp01(builtOnFill(c, c.tick - SETTLE_TICKS).length / 8),
+    apply(mods, l, city) {
+      mods.flood *= 1 + 0.6 * l;
+      mods.insurance += city.stats.upkeep * 0.2 * l;
     },
   },
   {

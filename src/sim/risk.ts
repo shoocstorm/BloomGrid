@@ -4,6 +4,7 @@ import { getCrisis } from './crises';
 import { seasonAt } from './seasons';
 import { defenceList, isProtected } from './coast';
 import { measure } from './consequences';
+import { choirAnswers } from './promiseState';
 import { wonderVisible } from './wonders';
 import './disasters'; // registers the tornado and tsunami
 
@@ -104,8 +105,12 @@ export function riskReport(city: City): HazardRisk[] {
         mul: low ? 1 - 0.6 * (walled / low) : 0.3,
       },
       {
-        label: wonderVisible(city, 'tideGates') ? 'Tide Gates can be closed' : 'No Tide Gates yet',
-        mul: wonderVisible(city, 'tideGates') ? 0.75 : 1,
+        label: !wonderVisible(city, 'tideGates')
+          ? 'No Tide Gates yet'
+          : choirAnswers(city)
+            ? 'Tide Gates can be closed'
+            : 'Tide Gates asleep (a promise is broken)',
+        mul: wonderVisible(city, 'tideGates') && choirAnswers(city) ? 0.75 : 1,
       },
       {
         label: radar ? 'Weather Radar: double warning to evacuate' : 'No Weather Radar',

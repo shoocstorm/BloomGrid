@@ -5,7 +5,7 @@ import { isOpen } from './growthState';
 import { hasPerk } from './charters';
 import { eraOf, policySlots } from './eras';
 import { BUDGET_MAX, BUDGET_MIN, BUDGET_SECTORS, type BudgetSector } from './policyState';
-import { PULSE_TICKS } from './pulseConst';
+import { DAY_LENGTH, PULSE_TICKS } from './pulseConst';
 import { TAX_MAX, TAX_MIN } from './pulseState';
 import type { SimCtx } from './systems';
 
@@ -25,7 +25,9 @@ export type PolicyId =
   | 'tourist-levy'
   | 'rainwater-code'
   | 'free-transit'
-  | 'emergency-reserve';
+  | 'emergency-reserve'
+  | 'reef-lime'
+  | 'concord-wall';
 
 export interface PolicyDef {
   id: PolicyId;
@@ -36,8 +38,10 @@ export interface PolicyDef {
   downside: string;
   /** One-off credits to enact it. */
   enact: number;
-  /** Running cost in credits per second (may depend on the city). */
+  /** Running cost in credits per second (may depend on the city); negative: it earns. */
   perSec(city: City): number;
+  /** One of Halcyon's shortcuts (plan v9): pays at once, costs later, and takes no ordinance slot. */
+  shortcut?: boolean;
   /** Why it cannot be enacted now (null: it can). */
   requires?(city: City): string | null;
   apply(mods: ConsequenceMods, city: City): void;
@@ -170,7 +174,45 @@ export const POLICIES: PolicyDef[] = [
       m.damage *= 0.7;
     },
   },
+  {
+    // Halcyon's road (plan v9): the reef burnt for lime. The reef itself fouls in `promises.ts`.
+    id: 'reef-lime',
+    shortcut: true,
+    name: 'Reef-lime kilns',
+    icon: 'ruin',
+    upside: 'Burn reef for lime and sell it: money every second, more as the city grows.',
+    downside:
+      'The reef goes with it. In a day or two the first promise breaks: floods bite harder and the catch shrinks.',
+    enact: 0,
+    perSec: (c) => -(5 + c.stats.buildings * 0.04),
+    apply(m) {
+      // Silt from the kilns.
+      m.fishing *= 0.95;
+    },
+  },
+  {
+    // Halcyon's road (plan v9): One More Wall. Each day of it costs more than the last.
+    id: 'concord-wall',
+    shortcut: true,
+    name: 'Concord wall',
+    icon: 'storm',
+    upside: 'Concrete round the coast: floods and surges do half the damage, at once.',
+    downside:
+      'Each day it costs more to hold than the last, the city loses sight of the sea, and the reef suffers behind it.',
+    enact: 3000,
+    perSec: (c) => c.stats.buildings * 0.02 * (1 + wallDays(c)),
+    apply(m, c) {
+      m.flood *= 0.5;
+      m.harmony -= Math.min(6, wallDays(c) * 1.5);
+    },
+  },
 ];
+
+/** Days the Concord wall has stood (0 when it doesn't), up to ten. */
+function wallDays(city: City): number {
+  const since = city.policies.active['concord-wall'];
+  return since === undefined ? 0 : Math.min(10, (city.tick - since) / PULSE_TICKS / DAY_LENGTH);
+}
 
 export const POLICY_IDS = POLICIES.map((p) => p.id);
 export const getPolicy = (id: string): PolicyDef | undefined => POLICIES.find((p) => p.id === id);
@@ -201,7 +243,7 @@ export function policyBlock(city: City, id: string, on = !isActive(city, id)): s
   if (locked) return locked;
   // Eras (plan v5, Phase 28) open ordinance slots on a growing island.
   const slots = policySlots(city);
-  if (Object.keys(city.policies.active).length >= slots)
+  if (!p.shortcut && Object.keys(city.policies.active).filter((k) => !getPolicy(k)?.shortcut).length >= slots)
     return `The ${eraOf(city).name} era allows ${slots} ordinances at once: repeal one, or grow into the next era.`;
   const req = p.requires?.(city);
   if (req) return req;

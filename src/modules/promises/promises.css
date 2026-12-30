@@ -1,0 +1,41 @@
+.prm-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+}
+.prm-ic {
+  color: var(--ink-soft);
+  flex: none;
+}
+.prm-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.prm-text small,
+.prm-note,
+.prm-mend {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+.prm-mend {
+  margin: 3px 0 0;
+}
+.prm-standing {
+  flex: none;
+  font-size: 11px;
+  color: var(--accent-2);
+}
+.prm-row[data-standing='strained'] .prm-standing {
+  color: var(--warn);
+}
+.prm-row[data-standing='broken'] .prm-standing {
+  color: var(--crit);
+}
+.prm-note {
+  display: block;
+  margin-top: 4px;
+}

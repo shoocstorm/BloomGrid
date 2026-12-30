@@ -4,6 +4,9 @@
 >
 > Delivery phases and status live in [`docs/roadmap.md`](docs/roadmap.md).
 
+> **Change (2026-12-22):** the Three Promises are now a game rule (sea wonders wait and dim while one is broken) and the
+> steward is offered the drowned city's shortcuts, which pay at once and cost later ([`plan-v9.md`](plan-v9.md)).
+
 ## 0. What changed from v2
 
 | Topic        | v2                             | v3                                                                                                                        |

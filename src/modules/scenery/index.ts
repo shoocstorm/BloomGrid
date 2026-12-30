@@ -5,7 +5,8 @@ import { Seabirds, gullFlock } from './Seabirds';
 import { SeaWonders, WONDER_MODELS } from './SeaWonders';
 import { WONDER_SITES, type WonderSite } from './sites';
 import { registerInventoryKind, type CityObject } from '@/sim/inventory';
-import { wonderVisible } from '@/sim/wonders';
+import { WONDERS as SIM_WONDERS, wonderVisible } from '@/sim/wonders';
+import { choirVoice } from '@/sim/promiseState';
 import { Box3, Mesh, Vector3 } from 'three/webgpu';
 import { getMaterial } from '@/render/materials/library';
 import type { GameContext } from '@/game/context';
@@ -95,7 +96,12 @@ export const sceneryModule: GameModule = {
     ctx.scene.add(clouds.mesh, life.mesh, birds.mesh, sea.group);
     // Wonders not yet discovered stay under the sea (fresh islands, D-072); a discovery raises one.
     const visible = (id: string) => wonderVisible(ctx.city, id);
-    const refresh = (rise: boolean) => sea.sync(visible, rise) && ctx.services.tryGet('world')?.atmosphere.invalidateShadows();
+    const refresh = (rise: boolean) => {
+      // Halved below full voice, so even one broken promise is plain to see (and three put the lights out).
+      const voice = choirVoice(ctx.city);
+      sea.voice = voice === 1 ? 1 : voice / 2;
+      if (sea.sync(visible, rise)) ctx.services.tryGet('world')?.atmosphere.invalidateShadows();
+    };
     refresh(false);
     wonderInspector(ctx, sea.group.children as Mesh[]);
     galleryExhibits(ctx, S);
@@ -200,6 +206,8 @@ function sheet(ctx: GameContext, key: string): ObjectSheet | null {
           ? 'Leaping'
           : 'Running deep'
         : 'Risen';
+  // A Choir wonder dims while a promise is broken (plan v9).
+  const dim = !!SIM_WONDERS.find((w) => w.id === base)?.choir && choirVoice(city) < 1;
   return {
     glyph: lore.glyph,
     code: `SEA WONDER · ${id}`,
@@ -207,7 +215,7 @@ function sheet(ctx: GameContext, key: string): ObjectSheet | null {
     title: pod !== undefined ? `${lore.name.replace(/s$/, '')}${n}` : lore.name,
     desc: lore.tagline,
     vitals: [
-      ['sparkle', pod !== undefined ? 'Now' : 'Status', now, now === 'Breaching!' || now === 'Leaping' || now === 'Risen' ? 'good' : ''],
+      ['sparkle', pod !== undefined ? 'Now' : 'Status', dim ? 'Dimmed' : now, !dim && (now === 'Breaching!' || now === 'Leaping' || now === 'Risen') ? 'good' : ''],
       ['eye', 'Best seen', lore.bestSeen],
       ['locate', 'Bearing', bearing[0]!.toUpperCase() + bearing.slice(1)],
       ...(base === 'whales' ? [['compass', 'Journey', journeyOf(Number(pod), U.clock.value, S)] as [string, string, string]] : []),
@@ -216,6 +224,7 @@ function sheet(ctx: GameContext, key: string): ObjectSheet | null {
       h(
         'div',
         { class: 'wonder-story' },
+        ...(dim ? [h('p', {}, 'Its light is low: a promise is broken. Keep all three again and it wakes (City Pulse → Three Promises).')] : []),
         h('div', { class: 'ws-head' }, icon('book'), 'The story'),
         ...lore.story.map((p) => h('p', {}, p)),
         h('div', { class: 'ws-head' }, icon('eye'), 'Look for'),

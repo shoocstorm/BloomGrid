@@ -90,6 +90,8 @@ export interface StoryArc {
   /** What the resident does ("fisher"). */
   role: string;
   icon: string;
+  /** A character the bible names (first and family name); others are drawn from the city's names. */
+  resident?: [first: string, family: string];
   /** Can it start now? */
   when(city: City): boolean;
   /** Their home (an entity), or -1. */
@@ -272,6 +274,7 @@ export const ARCS: StoryArc[] = [
     title: 'Marble in the bay',
     role: 'diver',
     icon: 'ruin',
+    resident: ['Teo', 'Varga'],
     when: (c) => c.stats.population >= 800 && c.buildingEntities().some((e) => !!c.buildingDef(e).fishing),
     home: (c) => {
       const hs = residents(c);
@@ -394,8 +397,9 @@ export function startStory(city: City, arcId: string): StoryRun | null {
   const home = arc.home(city);
   if (home < 0) return null;
   const pick = (l: string[]) => l[Math.floor(city.rng.next() * l.length)]!;
-  const first = pick(FIRST);
-  const family = pick(FAMILY);
+  // Drawn even for a named character, so the city's random stream does not depend on which arc this is.
+  const drawn: [string, string] = [pick(FIRST), pick(FAMILY)];
+  const [first, family] = arc.resident ?? drawn;
   const [x, z] = centre(home);
   const run: StoryRun = {
     id: st.nextId++,

@@ -368,6 +368,14 @@ reaching the island; a sea chart, an envoy card, the islands on the horizon with
 - [x] Phase 39: The islands on the horizon, squalls, cargo boats, gallery hall
 - [x] Phase 40: Flora `neighbour_islands` / `set_trade`, lore, Chronicle page, Seedvault guide and live reference (D-227)
 
+## ✅ Phases 41–42: Plan v9, The Three Promises and Halcyon's road (2026-12-22)
+
+The canon's three promises become a visible rule the sea wonders depend on, and the steward is offered the drowned
+city's own shortcuts. Full plan: [`plan-v9.md`](plan-v9.md).
+
+- [x] Phase 41: The promises in play: `sim/promises.ts`, save v31, Choir wonders wait and dim, Tide Gates stay open (D-266)
+- [x] Phase 42: Halcyon's road: reef-lime kilns, Concord wall, building on reclaimed land
+
 ---
 
 ## Tech debt / open issues

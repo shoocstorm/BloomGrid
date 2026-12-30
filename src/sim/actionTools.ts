@@ -4,6 +4,7 @@ import { CATEGORY_LABELS, type BuildingDef } from '@/content/types';
 import { Building } from '@/ecs/components';
 import { NO_ENTITY } from './Grid';
 import { seawardScore } from './orient';
+import { breaksShore } from './promises';
 import type { City } from './City';
 import type { SimCtx } from './systems';
 import { DEMOLISH_REFUND, RETROFIT_RADIUS, roadTileCost } from './commands';
@@ -115,6 +116,8 @@ export function findSites(
           const p = city.checkPlacement(def, x, z, rot);
           if (!p.ok || p.warning) continue;
           const [w, d] = city.footprint(def, rot);
+          // Never suggest a lot that would break the third promise (plan v9).
+          if (breaksShore(city, def, x, z, w, d)) continue;
           out.push({
             x,
             z,

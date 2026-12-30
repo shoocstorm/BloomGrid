@@ -16,9 +16,16 @@ import {
   sin,
   smoothstep,
   step,
+  uniform,
   vec3,
 } from 'three/tsl';
 import { U } from '../uniforms';
+
+/**
+ * How awake the drawn wonder is (`userData.voice`, 1..0; plan v9): a broken promise greys it and turns its glow
+ * down. Meshes that don't set it (the lighthouse, the gallery, the films) are fully awake.
+ */
+const voice = uniform(1).onObjectUpdate(({ object }) => (object?.userData.voice as number | undefined) ?? 1);
 
 /**
  * Surface kinds for the sea wonders' merged meshes (D-146), carried per vertex in `aSurf` = (roughness, metalness,
@@ -107,9 +114,13 @@ export function wonderMaterial(): MeshStandardNodeMaterial {
   const glass = mix(col.mul(0.7), sky.mul(1.1), f2.mul(0.65));
   col = mix(col, glass, is(3)) as Node<'vec3'>;
 
-  m.colorNode = col;
+  const grey = vec3(dot(col, vec3(0.3, 0.59, 0.11))).mul(0.8);
+  m.colorNode = mix(grey, col, voice.mul(0.6).add(0.4));
   m.roughnessNode = s.x;
   m.metalnessNode = s.y;
-  m.emissiveNode = c.mul(attribute('aGlow', 'float')).mul(U.night.mul(0.9).add(0.12));
+  m.emissiveNode = c
+    .mul(attribute('aGlow', 'float'))
+    .mul(U.night.mul(0.9).add(0.12))
+    .mul(voice.mul(voice));
   return m;
 }

@@ -172,7 +172,7 @@ function credits(city: City): Base {
       { label: 'Visitors', value: s.tourism, text: signed(s.tourism), tone: 'good' },
       { label: 'Fireworks', value: s.fireworks, text: signed(s.fireworks), tone: tone(s.fireworks), note: 'shells and crews against show visitors' },
       { label: 'Upkeep', value: -s.upkeep, text: signed(-s.upkeep), tone: 'bad', note: city.credits < 0 ? 'austerity: 40% paid' : city.steward.funding !== 1 ? `maintenance budget ${pct(city.policies.budget.maintenance)}` : `${fmt(s.buildings)} buildings` },
-      { label: 'Ordinances', value: -s.policyCost, text: signed(-s.policyCost), tone: 'bad' },
+      { label: 'Ordinances', value: -s.policyCost, text: signed(-s.policyCost), tone: s.policyCost < 0 ? 'good' : 'bad' },
       { label: 'Insurance', value: -s.insurance, text: signed(-s.insurance), tone: 'bad' },
       { label: 'Loans', value: -s.debtService, text: signed(-s.debtService), tone: 'bad', note: debt > 0 ? `◈${fmt(debt)} still owed` : undefined },
     ].filter((x) => Math.abs(x.value) >= 0.05 || x.label === 'Taxes' || x.label === 'Upkeep') as GuidePart[],

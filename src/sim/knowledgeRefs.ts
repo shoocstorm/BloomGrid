@@ -385,6 +385,7 @@ function policiesDoc(): KnowledgeDoc {
     '| --- | --- | --- | --- |',
     ...POLICIES.map((p) => `| ${p.name} | ${p.upside} | ${p.downside} | ◈${p.enact.toLocaleString('en-US')} |`),
     '',
+    '- Reef-lime kilns and the Concord wall are shortcuts: no ordinance slot, and they wear down the reef ([The Three Promises](kb:systems-promises)).',
     `- Budgets (maintenance, emergency response, parks and ecology) run ${BUDGET_MIN * 100}–${BUDGET_MAX * 100}%: the share of that sector's upkeep the city pays. In debt, austerity pays 40% of it on top.`,
     '- Business tax is charged on workplaces (the worker share of tax income); above 15% shops and works hire fewer people.',
     '- Resident tax: −1.5 harmony per point above 10%, steeper above 16%; a long happy streak softens the steep part.',

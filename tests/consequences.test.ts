@@ -5,6 +5,8 @@ import { applyScenario } from '@/sim/scenario';
 import { DAY_LENGTH, PULSE_TICKS } from '@/sim/pulseConst';
 import { SEASON_TICKS, SEASONS } from '@/sim/seasons';
 import { RULES, getRule, measure, type Measures } from '@/sim/consequences';
+import { buildings } from '@/content';
+import { SETTLE_TICKS } from '@/sim/promises';
 import { SAVE_VERSION, deserializeCity, migrateSave, serializeCity, type SaveData } from '@/sim/save';
 import { makeSim } from './helpers';
 
@@ -30,6 +32,23 @@ const CASES: Record<string, { on: (c: City, m: Measures) => void; off: (c: City,
     off: (c) => (c.pulse.coastalPollution = 0.05),
   },
   overfishing: { on: (c) => (c.growth.fish = 0.1), off: (c) => (c.growth.fish = 0.9) },
+  'reef-loss': { on: (c) => (c.promises.reef = 0.2), off: (c) => (c.promises.reef = 0.9) },
+  'filled-land': {
+    // A row of homes on land filled long ago.
+    on: (c) => {
+      const def = buildings.get('garden-residence');
+      let built = 0;
+      for (let z = 100; z < c.size && built < 8; z += 4)
+        for (let x = 100; x < c.size && built < 8; x += 4)
+          if (c.checkPlacement(def, x, z, 0).ok) {
+            c.addBuilding({ def: def.id, x, z, rot: 0, greenery: 0 });
+            c.promises.filled.push([c.grid.index(x, z), 0]);
+            built++;
+          }
+      c.tick = SETTLE_TICKS + 10;
+    },
+    off: (c) => (c.promises.filled = []),
+  },
   'heat-island': {
     on: (_c, m) => ((m.towers = 30), (m.parks = 2)),
     off: (_c, m) => ((m.towers = 30), (m.parks = 40)),

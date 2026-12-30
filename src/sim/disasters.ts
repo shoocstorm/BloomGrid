@@ -7,6 +7,7 @@ import { PULSE_TICKS } from './pulseConst';
 import { forecastCrisis, leadFor, registerCrisis } from './crises';
 import { damageBuilding, ignite, isRuined } from './hazards';
 import { defenceList, isProtected } from './coast';
+import { choirAnswers } from './promiseState';
 import { wonderVisible } from './wonders';
 import { slopeRisk, slopeSites } from './slopes';
 
@@ -192,6 +193,7 @@ export function gatesBlocker(city: City): string | null {
   if (c.gates) return 'The Tide Gates are already closed.';
   if (!wonderVisible(city, 'tideGates'))
     return 'The Tide Gates have not risen yet (a sea wonder still to discover).';
+  if (!choirAnswers(city)) return 'The Tide Gates sleep while a promise is broken (City Pulse → Three Promises).';
   if (city.credits < GATES_COST) return `Not enough credits (${GATES_COST}).`;
   return null;
 }

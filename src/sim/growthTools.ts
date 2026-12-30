@@ -1,6 +1,7 @@
 import type { AgentTool } from '@/core/AgentTools';
 import type { ActionCtx } from './actionTools';
 import { PROJECTS, PROJECT_IDS, projectProgress, projectStatus } from './projects';
+import { promiseReport } from './promises';
 import { WONDERS } from './wonders';
 import { CATCH_VALUE } from './fishing';
 import type { UnlockId } from './growthState';
@@ -111,6 +112,7 @@ export const growthTools: AgentTool<ActionCtx, never>[] = [
               ? 'Overfished: fewer boats (or a pause) lets the stock regrow; a clean coast keeps it healthy.'
               : `Each staffed boat earns up to ◈${CATCH_VALUE}/s at full stock; two or three docks fish best.`,
         },
+        threePromises: promiseReport(city),
         wonders: {
           discovered: WONDERS.filter((w) => g.wonders.includes(w.id)).map((w) => w.name),
           hidden: WONDERS.filter((w) => !g.wonders.includes(w.id)).map((w) => `${w.name}: ${w.hint}`),

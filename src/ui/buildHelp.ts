@@ -75,7 +75,7 @@ export const ACTION_HELP: Record<string, ActionHelp> = {
   },
   reclaim: {
     short: 'Reclaim',
-    what: 'Reclaim Land raises shallow sea next to the coast into new flat land you can build on.',
+    what: 'Reclaim Land raises shallow sea next to the coast into new flat land. Building on it breaks the third promise (parks and mangroves don’t).',
     how: 'Drag a box over shallow water touching the shore; deep water is left alone.',
     cost: '◈30 a tile, more the deeper the water',
   },

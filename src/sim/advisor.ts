@@ -11,6 +11,7 @@ import { ZONE, zoneOf } from './floranet';
 import { atRisk } from './coast';
 import { warnings, type ForecastMetric } from './forecast';
 import { getPolicy, isActive, policyBlock } from './policies';
+import { PROMISES, promiseReading } from './promises';
 
 export type Severity = 0 | 1 | 2; // info, warning, critical
 
@@ -431,9 +432,23 @@ registerAdvisorRule((city) => {
     severity: drowned ? 2 : count > 10 ? 1 : 0,
     title: drowned ? `The risen sea is flooding ${drowned} building${drowned > 1 ? 's' : ''}` : `${count} coastal building${count > 1 ? 's' : ''} at risk from the rising sea`,
     detail: `Sea level is up ${rise.toFixed(2)} m and still rising; king tides add about 0.35 m on top.`,
-    fix: 'Build Mangrove Seawalls on the shore in front of them (each protects 9 tiles up to 1.4 m), or reclaim higher land (Build → Reclaim) further out.',
+    fix: 'Build Mangrove Seawalls on the shore in front of them (each protects 9 tiles up to 1.4 m). Land reclaimed from the sea keeps water out too, but building on it breaks the third promise.',
     focus,
     build: 'mangrove-seawall',
+  };
+});
+
+/** A broken promise quiets the Choir (plan v9): say which, and how to mend it. */
+registerAdvisorRule((city) => {
+  if (!city.growth.progression) return null;
+  const [id] = city.promises.broken;
+  if (!id) return null;
+  return {
+    id: `promise-${id}`,
+    severity: 1,
+    title: `A promise is broken: ${PROMISES[id].name.toLowerCase()}`,
+    detail: `${promiseReading(city, id).reading}. No new sea wonders rise, the risen ones dim and the Tide Gates will not close.`,
+    fix: PROMISES[id].mend,
   };
 });
 

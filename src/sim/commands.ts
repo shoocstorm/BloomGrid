@@ -330,19 +330,25 @@ export interface ReclaimPayload {
 
 /** Land reclamation: shallow sea in the rectangle becomes flat land at RECLAIM_HEIGHT. */
 function registerReclaim(stack: CommandStack<SimCtx>): void {
-  stack.register<ReclaimPayload, { corners: [number, number][]; edits: [number, number | undefined][]; cost: number }>('reclaim', {
+  stack.register<
+    ReclaimPayload,
+    { corners: [number, number][]; edits: [number, number | undefined][]; cost: number; filled: number }
+  >('reclaim', {
     apply({ city }, p) {
       const plan = reclaimPlan(city, p.x0, p.z0, p.x1, p.z1);
       if (!plan.tiles.length || city.credits < plan.cost) return null;
       const corners = cornersOf(city, plan.tiles);
       const h = city.grid.heights;
       const undo = { corners: corners.map((c) => [c, h[c]!] as [number, number]), edits: corners.map((c) => [c, city.terrainEdits.get(c)] as [number, number | undefined]), cost: plan.cost };
+      // Land taken from the sea is remembered: building on it breaks the third promise.
+      for (const t of plan.tiles) city.promises.filled.push([t, city.tick]);
       // Raised corners keep any existing higher ground (the shoreline blends into the fill).
       setCorners(city, corners.map((c) => [c, Math.max(h[c]!, RECLAIM_HEIGHT)]));
       city.credits -= plan.cost;
-      return undo;
+      return { ...undo, filled: plan.tiles.length };
     },
     revert({ city }, _p, u) {
+      city.promises.filled.length -= u.filled;
       setCorners(city, u.corners);
       for (const [c, e] of u.edits) if (e === undefined) city.terrainEdits.delete(c);
       else city.terrainEdits.set(c, e);

@@ -13,6 +13,7 @@ import { updateDisasters } from './disasters';
 import { updateFireworks } from './fireworks';
 import { updateFishing } from './fishing';
 import { updateProjects } from './projects';
+import { updatePromises } from './promises';
 import { updateWonders, wonderHarmony } from './wonders';
 import { ageWear, size, updateLevels, upkeepMul, use } from './levels';
 import { updateConsequences } from './consequences';
@@ -435,6 +436,8 @@ export const pulseSystem: System<SimCtx> = {
     updateRoadLevels(city);
     updateStewardship(city);
     updateProjects(city);
+    // Judged before the wonders: the Choir answers only a city that keeps its promises (plan v9).
+    updatePromises(city);
     updateWonders(city);
     updateHappenings(city);
     // The neighbouring islands (plan v8): contact, relations, their own news and envoys.

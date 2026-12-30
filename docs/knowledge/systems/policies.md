@@ -45,6 +45,11 @@ code adds 8% water at once, with no lot to find. The four-day week lifts harmony
 suggests the matching ordinance beside her build proposals when a forecast warns. Top-bar indicator panels offer
 it as a one-click lever.
 
+## What are Halcyon's road shortcuts?
+
+The **reef-lime kilns** and the **Concord wall** sit in their own list under the ordinances. They pay (or protect) at
+once and cost later, need no ordinance slot, and both wear down the reef: see [The Three Promises](kb:systems-promises).
+
 ## Why can't I change an ordinance?
 
 - An ordinance can change only once a minute, so it cannot be flipped back and forth.

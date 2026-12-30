@@ -4864,3 +4864,15 @@ D-151's one-tap flow kept), drag-release-builds (a slip builds; a tap is deliber
 `ghost-cursor` (`Ghost`'s cursor mesh is named for probes). With the "Another …" pill in the dock row the launcher's
 Build label truncated to "Buil…", so while the pill shows the button drops its label (`+ .build-launch` sibling rule
 in `build.css`) and the row fits again.
+
+## D-266 — The Three Promises are a rule, and Halcyon's shortcuts are on offer (2026-12-22)
+The bible says wonders rise for a city that keeps the Three Promises, but play never checked them. Now each is measured
+(`sim/promises.ts`): a reef health value that drifts toward a target set by coastal pollution, blooms and the shortcuts;
+the fishing stock; and buildings standing on reclaimed tiles (`city.promises.filled`, recorded by `reclaim`, forgotten on
+undo). Each has a gap between breaking and mending so it cannot flicker. While any is broken the Choir raises no wonder,
+risen ones dim (the model at half the harmony fraction, so one broken promise is visible) and the Tide Gates stay open.
+The Sunken Colonnade is exempt: it is Halcyon's ruin, not the Choir's gift. Reef-lime kilns and the Concord wall are
+ordinances marked `shortcut`: they take no era slot, and a negative `perSec` earns. Pacing was checked on three seeds
+(`PACE=1`, `SEED=`): a three-dock fleet settles at 0.44 stock, so a steady steward never breaks a promise. Choices:
+highways on reclaimed land do not count, and land reclaimed before save v31 is not held against the city.
+

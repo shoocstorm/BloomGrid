@@ -118,6 +118,8 @@ describe('Seedvault search', () => {
     expect(top('about to be fired by the council')).toContain('runbook-fail-clock');
     // The top bar says Credits (D-113): players ask by that name.
     expect(top('credits keep dropping')).toContain('runbook-budget-deficit');
+    expect(top('why are my wonders dim?')).toContain('systems-promises');
+    expect(top('how do I mend a broken promise', 1)).toEqual(['systems-promises']);
   });
 
   it('reads one section by heading or by free words', () => {

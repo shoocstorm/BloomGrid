@@ -142,7 +142,14 @@ class PoliciesPanel {
         h('div', { class: 'pulse-title' }, 'Ordinances'),
         this.lock,
         h('div', { class: 'kv' }, h('span', {}, 'Running cost'), this.total),
-        ...this.cards.map((c) => c.el),
+        ...this.cards.filter((c) => !c.def.shortcut).map((c) => c.el),
+      ),
+      h(
+        'div',
+        { class: 'pulse-sec' },
+        h('div', { class: 'pulse-title' }, 'Halcyon’s road'),
+        h('p', { class: 'pol-road' }, 'What the drowned city did. It pays now and costs later; no ordinance slot needed.'),
+        ...this.cards.filter((c) => c.def.shortcut).map((c) => c.el),
       ),
       budgets,
     );
@@ -161,7 +168,8 @@ class PoliciesPanel {
     const locked = policiesLocked(city);
     setText(this.lock, locked ?? '');
     this.lock.hidden = !locked;
-    setText(this.total, city.stats.policyCost > 0 ? `−◈${per(city.stats.policyCost)}/s` : 'none');
+    const net = city.stats.policyCost;
+    setText(this.total, net > 0.05 ? `−◈${per(net)}/s` : net < -0.05 ? `+◈${per(-net)}/s` : 'none');
     for (const c of this.cards) {
       const on = isActive(city, c.def.id);
       const block = policyBlock(city, c.def.id, !on);
@@ -172,7 +180,7 @@ class PoliciesPanel {
       const run = c.def.perSec(city);
       setText(
         c.cost,
-        `${on ? '' : `Enact ◈${fmt(c.def.enact)} · `}${run > 0.05 ? `◈${per(run)}/s` : 'no running cost'}`,
+        `${on || !c.def.enact ? '' : `Enact ◈${fmt(c.def.enact)} · `}${run > 0.05 ? `◈${per(run)}/s` : run < -0.05 ? `earns ◈${per(-run)}/s` : 'no running cost'}`,
       );
       const wait = cooldownLeft(city, c.def.id);
       setText(c.note, wait > 0 ? `can change in ${Math.ceil(wait)} s` : !on && block ? block : '');

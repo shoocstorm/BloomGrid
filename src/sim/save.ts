@@ -1,5 +1,6 @@
 import { createCharterState, type CharterState } from './charterState';
 import { createStoryState, type StoryState } from './storyState';
+import { createPromiseState, type PromiseState } from './promiseState';
 import { createChronicleState, type ChronicleState } from './chronicleState';
 import { createHistoryState, packTimes, unpackTimes, type GoneRecord, type HistoryMark, type HistorySample } from './historyState';
 import { createPolicyState, type PolicyState } from './policyState';
@@ -18,7 +19,7 @@ import { createArchipelagoState, type ArchipelagoState } from './archipelagoStat
 import { builderCode, builderFromCode } from './builders';
 import { loadBridges, saveBridges, type BridgeSave } from './bridges';
 
-export const SAVE_VERSION = 30;
+export const SAVE_VERSION = 31;
 
 export interface SaveData {
   version: number;
@@ -66,6 +67,7 @@ export interface SaveData {
   stories: StoryState;
   /** The Chronicle (v26+, D-192). */
   chronicle: ChronicleState;
+  promises: PromiseState;
   /** The history ledger (v28+, D-219): births and highway tiles grouped by tick (`packTimes`, v29), the rest as in `HistoryState`. */
   history: HistorySave;
   /** Named highway bridges as [key, name, built tick, builder code] (v19+, D-128). */
@@ -257,6 +259,11 @@ export function migrateSave(data: SaveData): SaveData {
     data.archipelago = createArchipelagoState();
     data.version = 30;
   }
+  if (data.version === 30) {
+    // The Three Promises (v31, plan v9): a clean reef; land reclaimed before now is not held against the city.
+    data.promises = createPromiseState();
+    data.version = 31;
+  }
   if (data.version !== SAVE_VERSION) throw new Error(`Unsupported save version ${data.version}`);
   return data;
 }
@@ -296,6 +303,7 @@ export function serializeCity(city: City): SaveData {
     charters: structuredClone(city.charters),
     stories: structuredClone(city.stories),
     chronicle: structuredClone(city.chronicle),
+    promises: structuredClone(city.promises),
     history: {
       born: packTimes(city.history.born),
       roads: packTimes(city.history.roads),
@@ -335,6 +343,7 @@ export function deserializeCity(city: City, input: SaveData): void {
   Object.assign(city.charters, structuredClone(data.charters));
   Object.assign(city.stories, structuredClone(data.stories));
   Object.assign(city.chronicle, structuredClone(data.chronicle));
+  Object.assign(city.promises, structuredClone(data.promises));
   city.policies = structuredClone(data.policies);
   city.approval.districts = structuredClone(data.approval);
   // Terrain first: highways, channels and buildings sit on the edited ground.

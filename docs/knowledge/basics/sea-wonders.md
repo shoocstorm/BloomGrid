@@ -19,7 +19,8 @@ leaping; a whale pod's card also says where it is on its journey (feeding off a 
 ## What brings each wonder up from the sea?
 
 On a fresh island only the lighthouse and the whales are there at the start; the rest rise as the city earns them
-(the Goals tab lists what each still needs). Each one found adds a little harmony from sightseeing.
+(the Goals tab lists what each still needs). Each one found adds a little harmony from sightseeing. All but the
+Sunken Colonnade rise only while the [Three Promises](kb:systems-promises) are kept, and go dim while one is broken.
 
 - **Tide Gates**: 1,500 residents.
 - **Lotus Atoll**: bloom index 55% or more from day 2.

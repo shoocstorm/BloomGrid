@@ -26,7 +26,7 @@ export const policyTools: AgentTool<ActionCtx, never>[] = [
     name: 'policies_status',
     option: 'List city ordinances (policies), budgets and business tax, with their trade-offs',
     description:
-      'Every ordinance (car-free core, night-sky, fishing quota, green roofs, four-day week, tourist levy, rainwater code, free sky-pods): what it gains, what it costs, whether it is in force or why it cannot be enacted; plus the maintenance / response / ecology budgets and the business tax. Use before recommending or enacting one.',
+      'Every ordinance (car-free core, night-sky, fishing quota, green roofs, four-day week, tourist levy, rainwater code, free sky-pods, and the reef-lime kilns and Concord wall, which are tempting but harm the city later): what it gains, what it costs (perSecond below zero: it earns), whether it is in force or why it cannot be enacted; plus the maintenance / response / ecology budgets and the business tax. Use before recommending or enacting one.',
     input: { type: 'object', properties: {} },
     effect: 'read',
     run({ city }) {

@@ -124,8 +124,9 @@ export const PAGES: ChroniclePage[] = [
     id: 'paving',
     chapter: 'halcyon',
     title: 'The Great Paving',
-    hint: 'Live through your first crisis',
-    when: (c) => c.steward.history.length > 0,
+    hint: 'Live through your first crisis, or take from the reef or the sea',
+    when: (c) =>
+      c.steward.history.length > 0 || c.promises.taken.includes('reef-lime') || c.promises.taken.includes('reclaim'),
     text: [
       'Halcyon drained its tidal marshes for land, cut its mangroves for sea views, buried its streams in culverts and mined its own reef for lime. Each choice was sensible on the day it was made. It called the work the Great Paving and held a festival for it every year.',
       'The marshes had been the sponge that took the storm surge. The mangroves had been the coast’s roots. The reef had been the wall before anyone built one.',
@@ -136,8 +137,8 @@ export const PAGES: ChroniclePage[] = [
     id: 'one-more-wall',
     chapter: 'drowning',
     title: 'One More Wall',
-    hint: 'Build a coastal defence',
-    when: hasDef((d) => !!d.defence),
+    hint: 'Build a coastal defence, or take the Concord’s wall',
+    when: (c) => c.promises.taken.includes('concord-wall') || hasDef((d) => !!d.defence)(c),
     text: [
       'When the seas began to rise, Meridian’s answer was a higher wall, and it worked, every year, for a century. Each wall cost more than the last. Each cut the city further off from the sea it lived on. Districts that could not pay for their walls were "consolidated", and the nine towns’ old names were dropped one by one.',
       'The people who lived through it called those years the Drowning, though the city did not drown until the very end.',
@@ -355,8 +356,9 @@ export const PAGES: ChroniclePage[] = [
     id: 'seal',
     chapter: 'mainland',
     title: 'Meridian’s seal',
-    hint: 'Follow a diver’s find to its end',
-    when: told('diver'),
+    hint: 'Have a diver’s find read',
+    // Only the choice that has the words read earns the page: kept unread, there is nothing to tell.
+    when: (c) => c.stories.lasting.includes('harbour-museum'),
     text: [
       'The marble the diver brought up was a lintel from the Assembly Steps, carved with Halcyon’s civic seal and, beneath it, a line in an older script the Lantern Orders later read for the city: "Every day better than the last."',
       'It was Meridian’s motto. It was carved over the door of the assembly that drowned.',

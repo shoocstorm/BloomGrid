@@ -7,6 +7,7 @@ import { NO_ENTITY } from '@/sim/Grid';
 import { placementPreview, type PlacementPreview } from '@/sim/placementPreview';
 import { MIST_COST, MIST_RADIUS, ZONE, mistZones } from '@/sim/floranet';
 import { reclaimPlan, seaMask } from '@/sim/coast';
+import { breaksShore } from '@/sim/promises';
 import { banyanPlan, bridgePlan } from '@/sim/weaver';
 import { CHANNEL_COST, RETROFIT_RADIUS, ROAD_PLAN_COSTS, retrofitPlan } from '@/sim/commands';
 import { joinsNetwork, smartRoute, type RoadPlan, type SmartRoad } from '@/sim/roadPlan';
@@ -505,7 +506,8 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
     if (key === lastKey) return;
     lastKey = key;
     const res = ctx.city.checkPlacement(def, x, z, build.rot);
-    ghost.setValid(res.ok, res.ok && !!res.warning);
+    const onSea = res.ok && breaksShore(ctx.city, def, x, z, w, d);
+    ghost.setValid(res.ok, res.ok && (!!res.warning || onSea));
     const inside = x >= 0 && z >= 0 && x + w <= ctx.city.grid.w && z + d <= ctx.city.grid.h;
     const pv = inside ? placementPreview(ctx.city, def, x, z, build.rot) : null;
     if (inside) {
@@ -518,9 +520,9 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
     } else ghost.hideAll();
     ctx.bus.emit('tool:tooltip', {
       text: res.ok
-        ? `${def.name} · ${fmt(def.stats.cost)} ◈${pv ? previewText(pv) : ''} · ${pinned() ? 'tap a lot to build · drag to move it' : 'R rotate · Shift-click places several'}${res.warning ? ` · ⚠ ${res.warning}` : ''}`
+        ? `${def.name} · ${fmt(def.stats.cost)} ◈${pv ? previewText(pv) : ''} · ${pinned() ? 'tap a lot to build · drag to move it' : 'R rotate · Shift-click places several'}${res.warning ? ` · ⚠ ${res.warning}` : ''}${onSea ? ' · ⚠ Land taken from the sea: building here breaks a promise' : ''}`
         : `${def.name} — ${blockedText(ctx, def.id, res.reason!)}`,
-      tone: res.ok && !res.warning ? 'ok' : 'bad',
+      tone: res.ok && !res.warning && !onSea ? 'ok' : 'bad',
     });
   };
 
@@ -905,7 +907,7 @@ export function createTools(ghost: Ghost, build: BuildState, renderer: BuildingR
       ghost.showTiles(plan.tiles.map((t) => [t % ctx.city.grid.w, 0.06, (t / ctx.city.grid.w) | 0] as [number, number, number]));
       ctx.bus.emit('tool:tooltip', {
         text: plan.tiles.length
-          ? `Reclaim ${plan.tiles.length} tiles of shallow sea · ${fmt(plan.cost)} ◈${ok ? '' : ' (not enough credits)'}`
+          ? `Reclaim ${plan.tiles.length} tiles of shallow sea · ${fmt(plan.cost)} ◈${ok ? ' · parks and mangroves only, or a promise breaks' : ' (not enough credits)'}`
           : rcStart
             ? (plan.reason ?? 'Nothing to reclaim')
             : 'Drag over shallow sea next to the coast to raise new land',

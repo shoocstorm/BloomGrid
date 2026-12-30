@@ -1,6 +1,7 @@
 import { buildings } from '@/content';
 import type { GameModule } from '@/game/context';
 import { PROJECTS, PROJECT_IDS, projectProgress, projectStatus, projectsInView } from '@/sim/projects';
+import { choirAnswers } from '@/sim/promiseState';
 import { WONDERS } from '@/sim/wonders';
 import { MILESTONES, claimableMilestones, milestoneDone, openMilestones } from '@/sim/milestones';
 import { h } from '@/ui/dom';
@@ -218,7 +219,11 @@ export const goalsModule: GameModule = {
           { class: `gl-wonder ${found ? 'found' : ''}` },
           icon(found ? 'st-ok' : 'st-off'),
           h('b', {}, found ? w.name : '???'),
-          h('span', {}, found ? 'Discovered' : w.hint),
+          h(
+            'span',
+            {},
+            w.choir && !choirAnswers(city) ? (found ? 'Dimmed: a promise is broken' : 'Waiting: a promise is broken') : found ? 'Discovered' : w.hint,
+          ),
         );
       });
       // Steward milestones (D-118): the next few, with a Claim button once reached.
@@ -278,6 +283,7 @@ export const goalsModule: GameModule = {
           : null,
         h('div', { class: 'pulse-title' }, `Sea wonders · ${g.wonders.length} / ${WONDERS.length}`),
         h('div', { class: 'gl-wonders' }, ...wonders),
+        h('p', { class: 'gl-note' }, 'The Choir raises wonders only while all Three Promises are kept (City Pulse).'),
         hidden ? h('p', { class: 'gl-note' }, `${hidden} more still hidden in the deep.`) : null,
         h('div', { class: 'pulse-title' }, 'Fishing fleet'),
         h(

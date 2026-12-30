@@ -5,6 +5,7 @@ import { applyScenario } from '@/sim/scenario';
 import { ARCS, CHOICE_SECONDS, choiceBlock, homeOf, startStory, storyBeat } from '@/sim/stories';
 import { dirtyPlants, lotsFor, planRecords, proposePlan, PLAN_GOALS } from '@/sim/plans';
 import { buildings } from '@/content';
+import { pageFound } from '@/sim/chronicle';
 import { PULSE_TICKS } from '@/sim/pulseConst';
 import { SAVE_VERSION, deserializeCity, migrateSave, serializeCity, type SaveData } from '@/sim/save';
 import { makeSim } from './helpers';
@@ -107,6 +108,23 @@ describe('resident stories (plan v5, Phase 29)', () => {
     s.city.credits = 100;
     expect(choiceBlock(s.city, 1)).toContain('costs');
     expect(s.commands.execute('storyChoice', { choice: 1 }, false)).toBe(false);
+  });
+
+  it('the diver is Teo Varga, and only reading the lintel earns the seal page', () => {
+    const run = (second: number) => {
+      const s = hamlet();
+      s.city.stats.population = 800;
+      const story = startStory(s.city, 'diver')!;
+      expect(story.name).toBe('Teo Varga');
+      s.commands.execute('storyChoice', { choice: 1 }, false); // Leave it to the sea.
+      pulses(s, 160);
+      s.commands.execute('storyChoice', { choice: second }, false);
+      pulses(s, 10);
+      expect(s.city.stories.history.at(-1)?.arc).toBe('diver');
+      return pageFound(s.city, 'seal');
+    };
+    expect(run(0)).toBe(true); // Send the rubbing.
+    expect(run(1)).toBe(false); // Keep it on the island, unread.
   });
 
   it('round-trips a story in progress (v24) and migrates v23 saves', () => {

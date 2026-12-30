@@ -1,3 +1,4 @@
+import type { PromiseId, ShortcutId } from './promiseState';
 import type { StoryRun } from './storyState';
 import type { FlameEnding } from './chronicleState';
 import type { Happening } from './happeningState';
@@ -88,6 +89,10 @@ declare module '@/core/EventBus' {
     'story:end': { run: StoryRun; outcome: 'happy' | 'let down' | 'moved away' | 'faded' };
     /** The Chronicle (D-192): a page of the island's history was found; the city answered at the flame. */
     'chronicle:found': { id: string; title: string; chapter: string };
+    /** One of the Three Promises broke or was mended (plan v9). */
+    'promise:changed': { id: PromiseId; kept: boolean };
+    /** The first time a city tries one of Halcyon's shortcuts. */
+    'shortcut:taken': { id: ShortcutId };
     'chronicle:ending': { ending: FlameEnding };
     /** A challenge scenario was won or lost (the city plays on). */
     'objective:won': { scenario: string; seconds: number };

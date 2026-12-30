@@ -9,6 +9,9 @@ import { colonnade, geode, turtle } from './laterWonders';
 import { dolphinSchool, whalePod, type RoamingPod } from './SeaLife';
 import { podAt } from './whaleRoute';
 import type { Kit } from './wonderKit';
+import { WONDERS } from '@/sim/wonders';
+
+const CHOIR = new Set(WONDERS.filter((w) => w.choir).map((w) => w.id));
 
 /** Each sea wonder's model at the origin, by its lore key (the model gallery). `S` = map size (the Tide Gates face the island). */
 export const WONDER_MODELS: Record<string, (S: number) => Kit> = {
@@ -111,8 +114,18 @@ export class SeaWonders {
     return changed;
   }
 
+  /** How awake the Choir's wonders should look, 1..0 (a broken promise dims them; they ease there). */
+  voice = 1;
+  private shown = 1;
+
   /** True while a wonder is still rising (shadows need refreshing). */
   update(dt = 0): boolean {
+    if (this.shown !== this.voice) {
+      const step = Math.min(Math.abs(this.voice - this.shown), dt / 4);
+      this.shown += Math.sign(this.voice - this.shown) * step;
+      for (const m of this.group.children)
+        if (CHOIR.has(SeaWonders.IDS[m.name] ?? '')) m.userData.voice = this.shown;
+    }
     this.beam.visible = this.lit && U.night.value > 0.05;
     this.beam.rotation.y = U.clock.value * 0.5;
     for (let p = 0; p < this.pods.length; p++) {

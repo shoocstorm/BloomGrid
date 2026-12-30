@@ -160,7 +160,7 @@ registerOverlay({
   id: 'flood',
   label: 'Flood risk',
   icon: '🌊',
-  legend: ['Floods at a king tide', 'Safe'], about: "Height above a king tide on today's sea level; a seawall makes what it covers safe.", read: 'Red floods at a king tide, green is safe. Sea rise moves the line inland over the years.', act: 'Line the low coast with Mangrove Seawalls, keep the lowest ground for parks, or reclaim land higher.',
+  legend: ['Floods at a king tide', 'Safe'], about: "Height above a king tide on today's sea level; a seawall makes what it covers safe.", read: 'Red floods at a king tide, green is safe. Sea rise moves the line inland over the years.', act: 'Line the low coast with Mangrove Seawalls, keep the lowest ground for parks. Reclaimed land sits higher, but building on it breaks a promise.',
   smooth: true,
   compute(city, f, value, mask) {
     // Height above a king tide on today's sea; seawalls make what they protect safe.

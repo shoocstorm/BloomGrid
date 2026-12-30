@@ -333,6 +333,18 @@ limits keeps the second. A city with happy residents and a green skyline is, to 
 here in a hundred years. The Choir answers by waking what it put to sleep: the Gates, the Lotus, the Geode, Turtle
 Isle.
 
+**The promises in play** (plan v9). The city can read how each one stands (City Pulse → Three Promises):
+
+| Promise | What the game reads | Broken when |
+| --- | --- | --- |
+| Keep the reef healthy | A reef that fouls with coastal pollution, algal blooms and Halcyon's shortcuts, and recovers slowly | The reef falls below half |
+| Take only what it can spare | The fish stock | The boats empty the sea |
+| Never build where the water wants to be | Buildings standing on land taken from the sea (parks and seawalls don't count) | Any stands there |
+
+While a promise is broken the Choir raises nothing new, the wonders it has raised dim, and the Tide Gates will not
+close. Nothing is lost for good: keep the promise again and they wake. The **Sunken Colonnade** is Halcyon's ruin,
+not the Choir's answer, so it surfaces regardless.
+
 This is why the founding film ends with *the old grid hummed back to life, and it needed a steward*, and why
 "Something Stirs" (the first wonder's film) is a fisher catching a boot and throwing it back: *some things belong to
 the sea*. The Choir noticed: in the film its light runs in under the water to where the boot went down.
@@ -470,6 +482,14 @@ let it end like Halcyon did.* The glory of the Age of Marble, without its fall. 
 that sentence or the other: growth, harmony, wonders and eras are the glory; ecology, the Three Promises, sea rise,
 debt and the fail clock are the fall waiting to be repeated. The steward never meets this charge in words in play;
 the films and the Chronicle let the player piece it together.
+
+### Halcyon's road, offered again
+
+The charge means something only because the old road is still open, and still tempting (plan v9). The steward may
+burn reef into lime and sell it, pour the Concord's wall round the coast, or take new ground from the sea and build
+on it. Each pays at once and costs later, exactly as it did for Halcyon: no one in the game calls it wrong, the
+island simply shows what follows. Warnings are plain and name "the drowned city", never Meridian, and the
+Chronicle answers a shortcut with the page Halcyon wrote about its own.
 
 ### The steward's companion
 
@@ -677,6 +697,7 @@ each answer only after the right progress (`FRAGMENTS` in `src/sim/chronicle.ts`
 | Chronicle pages (discovered in play) | `PAGES` in `src/sim/chronicle.ts`; state `city.chronicle` (`src/sim/chronicleState.ts`) |
 | Chronicle UI, toasts, Flora tool | `src/modules/chronicle/` |
 | Chronicle docs in the Seedvault | `docs/knowledge/lore/*.md` (category `lore`) |
+| The Three Promises and Halcyon's shortcuts in play | `src/sim/promises.ts`; `reef-lime` / `concord-wall` in `src/sim/policies.ts`; `docs/knowledge/systems/promises.md` |
 | Sea wonder tales | `LORE` in `src/modules/scenery/lore.ts`; `docs/knowledge/basics/sea-wonders.md` |
 | Era lines | `ERAS` in `src/sim/eras.ts` |
 | Hero building descriptions | `src/content/buildings/<id>.ts` (`aurora-gemini`, `wellspring-spire`, `harmony-gate`, `aegis-precinct`, `elder-banyan`) |

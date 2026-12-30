@@ -251,7 +251,8 @@ class Dashboard {
       ...(Object.entries(upkeep) as [BuildingCategory, number][])
         .sort((a, b) => b[1] - a[1])
         .map(([c, v]) => ({ label: `${CATEGORY_LABELS[c]} upkeep`, value: v, text: signed(-v), neg: true })),
-      ...(s.policyCost > 0.05 ? [{ label: 'Ordinances', value: s.policyCost, text: signed(-s.policyCost), neg: true }] : []),
+      // Ordinances cost, except when the reef-lime kilns out-earn the rest.
+      ...(Math.abs(s.policyCost) > 0.05 ? [{ label: 'Ordinances', value: Math.abs(s.policyCost), text: signed(-s.policyCost), neg: s.policyCost > 0 }] : []),
     ]);
     this.bars(
       this.landuse,
